@@ -1,20 +1,22 @@
 #include "stage1_library.h"
 #include "library_tiles.h"
+#include "library_hazards.h"
 #include "player_lee.h"
 #include <math.h>
 
 // Chunk 1 + Chunk 2 (55 cols):
 // Spawn (2) -> Fan (4) -> Hanging Shelf (6-9) -> Large Shelf (12-17) -> Tall Wall (20-22) -> Pit (23-25) -> Ledge 2 (26-34) -> 3 Static Pillars (37, 43, 49) -> End Ledge (52-54)
+// Hazards: D = Falling Book, O = Falling Boulder, R = Rolling Ball
 static const char *const CHUNK1_MAP[CHUNK1_ROWS] = {
     ".......................................................", /*  0 */
     ".......................................................", /*  1 */
-    ".......................................................", /*  2 */
+    "...........................D..D..D.....................", /*  2 - Falling books area */
     ".......................................................", /*  3 */
     ".......................................................", /*  4 */
     ".......................................................", /*  5 */
     "....................###................................", /*  6 - Tall wall */
     "....................###................................", /*  7 */
-    "....................###................................", /*  8 */
+    "....................###.........R......................", /*  8 - Rolling ball on Ledge 2 */
     "............BBBBBB..###...#########..P.....P.....P..###", /*  9 - Large shelf + Ledge 2 + 3 Pillars + End Ledge */
     "....F.......TTTTTT..###...#########.................###", /* 10 - Fan */
     "..S...LLLL..TTTTTT..###...#########.................###", /* 11 - Hanging shelf */
@@ -29,6 +31,7 @@ static Vector2 fan_pos = { 4.0f * TILE_SIZE, 10.0f * TILE_SIZE };
 
 void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
     library_tiles_init();
+    library_hazards_init();
     player_lee_init();
 
     *spawn_out = (Vector2){ 2.0f * TILE_SIZE, 11.0f * TILE_SIZE };
@@ -55,6 +58,12 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
                 spawn_out->y = (float)((r + 1) * TILE_SIZE - PLAYER_HEIGHT);
             } else if (ch == 'F') {
                 fan_pos = (Vector2){ (float)(c * TILE_SIZE), (float)(r * TILE_SIZE) };
+            } else if (ch == 'D') {
+                hazard_spawn_book(c, r, (c % 4) * 0.35f);
+            } else if (ch == 'O') {
+                hazard_spawn_ball(c, r, BALL_MODE_FALLING, 0.0f);
+            } else if (ch == 'R') {
+                hazard_spawn_ball(c, r, BALL_MODE_ROLLING, 1.0f);
             }
         }
     }
@@ -71,6 +80,7 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
 
 void stage1_library_update(const player_t *p, float dt) {
     library_tiles_update(dt);
+    library_hazards_update((Vector2){ p->x, p->y }, dt);
     player_lee_update(p, dt);
 
     // Smooth camera follow clamped to map bounds (accounting for zoom)
@@ -121,12 +131,16 @@ void stage1_library_render(const player_t *p) {
     tile_draw_large_shelf(12, 9);
     tile_draw_fan_with_wind(fan_pos);
 
-    // 3. Draw Player
+    // 3. Draw Dynamic Hazards
+    library_hazards_render();
+
+    // 4. Draw Player
     player_lee_render(p);
 }
 
 void stage1_library_cleanup(void) {
     library_tiles_cleanup();
+    library_hazards_cleanup();
     player_lee_cleanup();
 }
 
