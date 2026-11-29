@@ -3,7 +3,6 @@
 #include "player.h"
 #include "raylib.h"
 #include "stage1_library.h"
-#include "stage1_library_render.h"
 
 static GameState current_state;
 static bool exit_requested = false;
@@ -17,7 +16,6 @@ void game_init(void) {
     current_state = STATE_MENU;
     exit_requested = false;
     stage1_library_init(tiles, &stage1_spawn);
-    stage1_library_render_init();
     player_init(&player, stage1_spawn.x, stage1_spawn.y);
     init_menu();
 }
@@ -70,8 +68,7 @@ void game_draw(void) {
             ClearBackground((Color){ 235, 226, 210, 255 });
 
             BeginMode2D(stage1_library_get_camera());
-                stage1_library_render_world();
-                stage1_library_render_player(&player);
+                stage1_library_render(&player);
             EndMode2D();
 
             /* HUD strip over the top of the map. */
@@ -92,5 +89,5 @@ bool game_should_exit(void) {
 }
 
 void game_cleanup(void) {
-    stage1_library_render_cleanup();
+    stage1_library_cleanup();
 }
