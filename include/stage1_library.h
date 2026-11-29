@@ -3,9 +3,10 @@
 
 #include "raylib.h"
 #include "player.h"
+#include "stage1_map.h"
 
-#define CHUNK1_ROWS 16
-#define CHUNK1_COLS 55
+#define CHUNK1_ROWS WORLD_ROWS
+#define CHUNK1_COLS WORLD_COLS
 
 void stage1_library_init(int *tiles_out, Vector2 *spawn_out);
 void stage1_library_update(const player_t *p, float dt);

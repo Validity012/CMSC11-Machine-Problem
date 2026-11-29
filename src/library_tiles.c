@@ -1,6 +1,7 @@
 #include "library_tiles.h"
 #include "stage1_library.h" // For TILE_SIZE, PLAYER_HEIGHT
 
+static Texture2D tex_floor;
 static Texture2D tex_hanging_shelf;
 static Texture2D tex_large_shelf;
 static Texture2D tex_fan;
@@ -11,6 +12,7 @@ static int wind_frame = 0;
 static float wind_timer = 0.0f;
 
 void library_tiles_init(void) {
+    tex_floor         = LoadTexture(ASSETS_PATH "sprites/block/floor.png");
     tex_hanging_shelf = LoadTexture(ASSETS_PATH "sprites/block/hanging shelf.png");
     tex_large_shelf   = LoadTexture(ASSETS_PATH "sprites/block/shelf.png");
     tex_fan           = LoadTexture(ASSETS_PATH "sprites/block/fan.png");
@@ -23,6 +25,25 @@ void library_tiles_update(float dt) {
     if (wind_timer >= 0.10f) {
         wind_timer = 0.0f;
         wind_frame = (wind_frame + 1) % 4;
+    }
+}
+
+void tile_draw_floor(int col, int row, bool is_top_surface, bool is_bottom_surface) {
+    Rectangle dst = {
+        (float)(col * TILE_SIZE),
+        (float)(row * TILE_SIZE),
+        (float)TILE_SIZE,
+        (float)TILE_SIZE
+    };
+
+    if (is_top_surface && tex_floor.id > 0) {
+        Rectangle src = { 0.0f, 0.0f, (float)tex_floor.width, (float)tex_floor.height };
+        DrawTexturePro(tex_floor, src, dst, (Vector2){0, 0}, 0.0f, WHITE);
+    } else if (is_bottom_surface && tex_floor.id > 0) {
+        Rectangle src = { 0.0f, 0.0f, (float)tex_floor.width, -(float)tex_floor.height };
+        DrawTexturePro(tex_floor, src, dst, (Vector2){0, 0}, 0.0f, WHITE);
+    } else {
+        DrawRectangleRec(dst, (Color){ 36, 22, 18, 255 });
     }
 }
 
@@ -119,6 +140,7 @@ void tile_draw_fan_with_wind(Vector2 fan_pos) {
 }
 
 void library_tiles_cleanup(void) {
+    UnloadTexture(tex_floor);
     UnloadTexture(tex_hanging_shelf);
     UnloadTexture(tex_large_shelf);
     UnloadTexture(tex_fan);

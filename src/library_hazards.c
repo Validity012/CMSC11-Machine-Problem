@@ -49,14 +49,15 @@ void library_hazards_clear(void) {
 }
 
 void hazard_spawn_book(int col, int row, float delay_offset) {
+    (void)delay_offset;
     for (int i = 0; i < MAX_FALLING_BOOKS; i++) {
         if (!books[i].active) {
             books[i].active    = true;
             books[i].spawn_pos = (Vector2){ col * TILE_SIZE + TILE_SIZE * 0.5f, row * TILE_SIZE + TILE_SIZE * 0.5f };
             books[i].pos       = books[i].spawn_pos;
             books[i].vel_y     = 0.0f;
-            books[i].timer     = delay_offset;
-            books[i].interval  = 2.2f; // Seconds between drops
+            books[i].timer     = (float)GetRandomValue(0, 200) / 100.0f;
+            books[i].interval  = (float)GetRandomValue(160, 320) / 100.0f;
             books[i].rotation  = 0.0f;
             books[i].falling   = false;
             return;
@@ -112,6 +113,8 @@ void library_hazards_update(Vector2 player_pos, float dt) {
                 b->pos      = b->spawn_pos;
                 b->vel_y    = 0.0f;
                 b->rotation = 0.0f;
+                b->timer    = 0.0f;
+                b->interval = (float)GetRandomValue(160, 320) / 100.0f;
             }
         }
     }
