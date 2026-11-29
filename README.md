@@ -110,8 +110,8 @@ The game is keyboard only.
 
 1. Clone the repository.
 2. Configure: `cmake -S . -B build`
-3. Build: `cmake --build build`
-4. Run the executable in `build/`. On Windows the file is `CMSC11-Machine-Problem.exe`.
+3. Build: `cmake --build build --config Debug`
+4. Run the executable. With the Visual Studio generator it is `build/Debug/CMSC11-Machine-Problem.exe`; with a single-config generator (Ninja, Makefiles) it is `build/CMSC11-Machine-Problem.exe`.
 
 The build must finish with zero errors and zero warnings.
 
@@ -119,7 +119,11 @@ On launch, a short console window asks you to choose **New Game**, **Continue**,
 
 ### Install from the installer
 
-Run the Inno Setup installer (`LeeGoSetup.exe`). It installs the game with raylib, assets, and music packaged together and adds a desktop shortcut. No other install is needed.
+To make the Windows installer, run these steps from the repository root:
+
+1. Build Release with `cmake --build build --config Release`. For a single-config generator, configure `build` with `-DCMAKE_BUILD_TYPE=Release` first.
+2. Stage the game files with `cmake --install build --config Release --prefix release`.
+3. Open `installer/lee_go.iss` in Inno Setup 6 and compile it to generate `dist/LeeGoSetup.exe`.
 
 ---
 
