@@ -16,5 +16,5 @@ void tile_draw_pillar(int col, int row);
 void tile_draw_hanging_shelf(int col, int row);
 void tile_draw_large_shelf(int col, int row);
 void tile_draw_fan_with_wind(Vector2 fan_pos);
-
+void tile_draw_floor(int col, int row, bool is_top_surface, bool is_bottom_surface);
 #endif
