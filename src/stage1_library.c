@@ -1,4 +1,6 @@
 #include "stage1_library.h"
+#include "library_tiles.h"
+#include "player_lee.h"
 #include <math.h>
 
 // Chunk 1 + Chunk 2 (55 cols):
@@ -23,13 +25,12 @@ static const char *const CHUNK1_MAP[CHUNK1_ROWS] = {
 };
 
 static Camera2D camera = { 0 };
-static int lee_frame = 0;
-static float lee_timer = 0.0f;
-static int wind_frame = 0;
-static float wind_timer = 0.0f;
 static Vector2 fan_pos = { 4.0f * TILE_SIZE, 10.0f * TILE_SIZE };
 
 void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
+    library_tiles_init();
+    player_lee_init();
+
     *spawn_out = (Vector2){ 2.0f * TILE_SIZE, 11.0f * TILE_SIZE };
 
     // Clear array first so multi-tile pillars don't get overwritten
@@ -69,28 +70,8 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
 }
 
 void stage1_library_update(const player_t *p, float dt) {
-    // Wind gust loop (4 frames in wind_2.png)
-    wind_timer += dt;
-    if (wind_timer >= 0.10f) {
-        wind_timer = 0.0f;
-        wind_frame = (wind_frame + 1) % 4;
-    }
-
-    // Lee run loop (11 frames in lee_run.png)
-    float speed = fabsf(p->vx);
-    if (p->on_ground && speed > 10.0f) {
-        float frame_delay = p->running ? 0.06f : 0.10f;
-        lee_timer += dt;
-        if (lee_timer >= frame_delay) {
-            lee_timer = 0.0f;
-            lee_frame = (lee_frame + 1) % 11;
-        }
-    } else if (!p->on_ground) {
-        lee_frame = 5;
-    } else {
-        lee_frame = 0;
-        lee_timer = 0.0f;
-    }
+    library_tiles_update(dt);
+    player_lee_update(p, dt);
 
     // Smooth camera follow clamped to map bounds (accounting for zoom)
     camera.target.x += (p->x - camera.target.x) * 8.0f * dt;
@@ -118,6 +99,37 @@ void stage1_library_update(const player_t *p, float dt) {
     }
 }
 
+void stage1_library_render(const player_t *p) {
+    // 1. Draw Map Blocking & Pillars
+    for (int r = 0; r < CHUNK1_ROWS; r++) {
+        for (int c = 0; c < CHUNK1_COLS; c++) {
+            char ch = stage1_library_get_char(c, r);
+
+            if (ch == '#') {
+                // Plain colored blocking box for floors & walls
+                tile_draw_blocking_box(c, r, 1, 1, DARKGRAY, GRAY);
+            } else if (ch == '^') {
+                tile_draw_hazard_pit(c, r);
+            } else if (ch == 'P') {
+                tile_draw_pillar(c, r);
+            }
+        }
+    }
+
+    // 2. Draw Stage Props
+    tile_draw_hanging_shelf(6, 11);
+    tile_draw_large_shelf(12, 9);
+    tile_draw_fan_with_wind(fan_pos);
+
+    // 3. Draw Player
+    player_lee_render(p);
+}
+
+void stage1_library_cleanup(void) {
+    library_tiles_cleanup();
+    player_lee_cleanup();
+}
+
 char stage1_library_get_char(int col, int row) {
     if (row < 0 || row >= CHUNK1_ROWS || col < 0 || col >= CHUNK1_COLS) {
         return '.';
@@ -127,14 +139,6 @@ char stage1_library_get_char(int col, int row) {
 
 Camera2D stage1_library_get_camera(void) {
     return camera;
-}
-
-int stage1_library_get_lee_frame(void) {
-    return lee_frame;
-}
-
-int stage1_library_get_wind_frame(void) {
-    return wind_frame;
 }
 
 Vector2 stage1_library_get_fan_pos(void) {
