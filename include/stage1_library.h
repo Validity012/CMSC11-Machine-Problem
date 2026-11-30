@@ -9,7 +9,7 @@
 #define CHUNK1_COLS WORLD_COLS
 
 void stage1_library_init(int *tiles_out, Vector2 *spawn_out);
-void stage1_library_update(const player_t *p, float dt);
+bool stage1_library_update(const player_t *p, float dt);
 void stage1_library_render(const player_t *p);
 void stage1_library_cleanup(void);
 

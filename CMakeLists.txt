@@ -36,15 +36,18 @@ set(PROJECT_SOURCES
     src/game.c
     src/input.c
     src/level.c
+    src/library_hazards.c
+    src/library_tiles.c
     src/main.c
     src/menu.c
     src/paths.c
     src/player.c
+    src/player_lee.c
     src/projectile.c
     src/render.c
     src/save.c
     src/stage1_library.c
-    src/stage1_library_render.c
+    src/stage1_map.c
 )
 
 add_executable(CMSC11-Machine-Problem ${PROJECT_SOURCES})
@@ -57,6 +60,34 @@ target_compile_definitions(CMSC11-Machine-Problem PRIVATE
     ASSETS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/Assets/"
     LEVELS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/levels/"
 )
+
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(player_health_test tests/player_health_test.c src/player.c)
+    target_include_directories(player_health_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(player_health_test PRIVATE raylib)
+    add_test(NAME player_health COMMAND player_health_test)
+
+    add_executable(walker_test tests/walker_test.c src/enemy.c src/player.c)
+    target_include_directories(walker_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(walker_test PRIVATE raylib)
+    add_test(NAME walker COMMAND walker_test)
+
+    add_executable(bubble_test tests/bubble_test.c src/bubble.c src/player.c)
+    target_include_directories(bubble_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(bubble_test PRIVATE raylib)
+    add_test(NAME bubbles COMMAND bubble_test)
+
+    add_executable(towel_glide_test tests/towel_glide_test.c src/player.c)
+    target_include_directories(towel_glide_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(towel_glide_test PRIVATE raylib)
+    add_test(NAME towel_glide COMMAND towel_glide_test)
+
+    add_executable(projectile_test tests/projectile_test.c src/projectile.c src/enemy.c src/player.c)
+    target_include_directories(projectile_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(projectile_test PRIVATE raylib)
+    add_test(NAME projectile COMMAND projectile_test)
+endif()
 
 install(TARGETS CMSC11-Machine-Problem RUNTIME DESTINATION .)
 install(DIRECTORY Assets levels DESTINATION .)

@@ -27,6 +27,8 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
 
             if (ch == '#' || ch == 'T' || ch == 'B' || ch == 'L') {
                 tiles_out[idx] = TILE_SOLID;
+            } else if (ch == '^') {
+                tiles_out[idx] = TILE_PIT;
             } else if (ch == 'P') {
                 // Static 3-tile tall solid pillar block
                 for (int pr = r; pr < r + 3 && pr < WORLD_ROWS; pr++) {
@@ -57,7 +59,8 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
     camera.rotation = 0.0f;
 }
 
-void stage1_library_update(const player_t *p, float dt) {
+/* Move the hazards and camera, then report whether Lee can take a hit. */
+bool stage1_library_update(const player_t *p, float dt) {
     library_tiles_update(dt);
     library_hazards_update((Vector2){ p->x, p->y }, dt);
     player_lee_update(p, dt);
@@ -86,6 +89,9 @@ void stage1_library_update(const player_t *p, float dt) {
         if (camera.target.y < half_view_h) camera.target.y = half_view_h;
         if (camera.target.y > map_h - half_view_h) camera.target.y = map_h - half_view_h;
     }
+
+    Rectangle hitbox = { p->x, p->y, PLAYER_WIDTH, PLAYER_HEIGHT };
+    return p->invulnerable_timer <= 0.0f && library_hazards_check_player_hit(hitbox);
 }
 
 void stage1_library_render(const player_t *p) {

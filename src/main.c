@@ -22,14 +22,15 @@ int main(void)
     SetTargetFPS(60);
     SetExitKey(KEY_NULL); // Lets ESC return to menu instead of instantly closing the window
 
-    game_init();
+    game_t game;
+    game_init(&game);
 
-    while (!WindowShouldClose() && !game_should_exit()) {
-        game_update();
-        game_draw();
+    while (!WindowShouldClose() && !game_should_exit(&game)) {
+        game_update(&game);
+        game_draw(&game);
     }
 
-    game_cleanup();
+    game_cleanup(&game);
     CloseWindow();
     return 0;
 }
