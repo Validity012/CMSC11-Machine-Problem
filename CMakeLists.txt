@@ -77,6 +77,11 @@ if(BUILD_TESTING)
     target_include_directories(bubble_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(bubble_test PRIVATE raylib)
     add_test(NAME bubbles COMMAND bubble_test)
+
+    add_executable(towel_glide_test tests/towel_glide_test.c src/player.c)
+    target_include_directories(towel_glide_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(towel_glide_test PRIVATE raylib)
+    add_test(NAME towel_glide COMMAND towel_glide_test)
 endif()
 
 install(TARGETS CMSC11-Machine-Problem RUNTIME DESTINATION .)

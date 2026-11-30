@@ -22,6 +22,8 @@ typedef struct {
     Vector2 bubble_centers[WORLD_ROWS * WORLD_COLS];
     int bubble_count;
     Texture2D bubble_texture;
+    Vector2 towel_position;
+    bool towel_placed;
 } game_t;
 
 void game_init(game_t *game);

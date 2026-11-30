@@ -55,6 +55,7 @@ void player_init(player_t *p, float x, float y);
 void player_read_input(player_input_t *in);
 void player_update(player_t *p, const player_input_t *in, const int *tiles,
                    int cols, int rows, float dt);
+void player_try_pick_up_towel(player_t *p, float x, float y);
 void player_stomp_bounce(player_t *p);
 bool player_update_health(player_t *p, bool hit, bool fell,
                           float spawn_x, float spawn_y);

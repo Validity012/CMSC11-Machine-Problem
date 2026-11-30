@@ -328,6 +328,17 @@ void player_update(player_t *p, const player_input_t *in, const int *tiles,
     move_y(p, tiles, cols, rows, dt);
 }
 
+/* Lee earns the glide ability when he touches the towel's tile. */
+void player_try_pick_up_towel(player_t *p, float x, float y)
+{
+    Rectangle lee = { p->x, p->y, PLAYER_WIDTH, PLAYER_HEIGHT };
+    Rectangle towel = { x, y, TILE_SIZE, TILE_SIZE };
+
+    if (CheckCollisionRecs(lee, towel)) {
+        p->has_towel = true;
+    }
+}
+
 /*
  * Purpose: Bounce Lee upward after he lands on an enemy (called by enemy.c).
  * Parameters: p (by address, modified)
