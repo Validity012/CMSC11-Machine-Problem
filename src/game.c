@@ -172,7 +172,7 @@ void game_draw(const game_t *game) {
             DrawText(TextFormat("Hearts: %d   Lives: %d   Bubbles: %d",
                                 game->player.hearts, game->player.lives, game->player.bubbles),
                      16, 8, 20, WHITE);
-            DrawText("Arrows/WASD move   Shift run   Space jump   Q stomp   E ladder   Esc menu",
+            DrawText("Arrows/WASD move   Shift run   Space jump   X shoot   Q stomp   E ladder   Esc menu",
                      16, 32, 16, LIGHTGRAY);
             break;
     }
