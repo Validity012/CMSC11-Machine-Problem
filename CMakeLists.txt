@@ -36,6 +36,7 @@ set(PROJECT_SOURCES
     src/game.c
     src/input.c
     src/level.c
+    src/level_loader.c
     src/library_hazards.c
     src/library_tiles.c
     src/main.c
@@ -87,6 +88,15 @@ if(BUILD_TESTING)
     target_include_directories(projectile_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(projectile_test PRIVATE raylib)
     add_test(NAME projectile COMMAND projectile_test)
+
+    add_executable(level_loader_test tests/level_loader_test.c src/level_loader.c src/paths.c)
+    target_include_directories(level_loader_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(level_loader_test PRIVATE raylib)
+    target_compile_definitions(level_loader_test PRIVATE
+        PLATFORM_DESKTOP
+        LEVELS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/levels/"
+    )
+    add_test(NAME level_loader COMMAND level_loader_test)
 endif()
 
 install(TARGETS CMSC11-Machine-Problem RUNTIME DESTINATION .)

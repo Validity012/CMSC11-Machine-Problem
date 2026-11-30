@@ -12,4 +12,7 @@
 /* Returns the path to an asset, preferring the copy next to the executable. */
 const char *asset_path(const char *name);
 
+/* Returns the path to a level, preferring the copy next to the executable. */
+const char *level_path(const char *name);
+
 #endif
