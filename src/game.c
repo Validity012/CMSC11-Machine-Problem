@@ -26,6 +26,7 @@ void game_update(void) {
         case STATE_MENU: {
             MenuAction action = update_menu();
             if (action == MENU_PLAY) {
+                stage1_library_cleanup();
                 stage1_library_init(tiles, &stage1_spawn);
                 player_init(&player, stage1_spawn.x, stage1_spawn.y);
                 current_state = STATE_GAMEPLAY;
@@ -50,7 +51,11 @@ void game_update(void) {
 
             player_read_input(&input);
             player_update(&player, &input, tiles, CHUNK1_COLS, CHUNK1_ROWS, dt);
-            stage1_library_update(&player, dt);
+            bool hit = stage1_library_update(&player, dt);
+            bool fell = player.y >= CHUNK1_ROWS * TILE_SIZE;
+            if (player_update_health(&player, hit, fell, stage1_spawn.x, stage1_spawn.y)) {
+                current_state = STATE_MENU;
+            }
             break;
         }
     }

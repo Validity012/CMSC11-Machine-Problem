@@ -345,7 +345,7 @@ void player_stomp_bounce(player_t *p)
  * Parameters: p (by address, modified)
  * Returns: true if the hearts just ran out, false otherwise
  */
-bool player_take_hit(player_t *p)
+static bool player_take_hit(player_t *p)
 {
     if (p->invulnerable_timer > 0.0f) {
         return false;
@@ -360,7 +360,7 @@ bool player_take_hit(player_t *p)
  * Parameters: p (by address, modified)
  * Returns: true if no lives are left (Game Over), false otherwise
  */
-bool player_lose_life(player_t *p)
+static bool player_lose_life(player_t *p)
 {
     p->lives--;
     return p->lives <= 0;
@@ -372,7 +372,7 @@ bool player_lose_life(player_t *p)
  * Parameters: p (by address, modified), x, y (by value)
  * Returns: nothing
  */
-void player_respawn(player_t *p, float x, float y)
+static void player_respawn(player_t *p, float x, float y)
 {
     p->x = x;
     p->y = y;
@@ -385,6 +385,23 @@ void player_respawn(player_t *p, float x, float y)
     p->stomping = false;
     p->hearts = PLAYER_MAX_HEARTS;
     p->invulnerable_timer = 0.0f;
+}
+
+/* Apply a hit or fall, respawn if possible, and report when the run is over. */
+bool player_update_health(player_t *p, bool hit, bool fell,
+                          float spawn_x, float spawn_y)
+{
+    if (p->lives <= 0) {
+        return true;
+    }
+    if (!fell && (!hit || !player_take_hit(p))) {
+        return false;
+    }
+    if (player_lose_life(p)) {
+        return true;
+    }
+    player_respawn(p, spawn_x, spawn_y);
+    return false;
 }
 
 /*

@@ -61,6 +61,14 @@ target_compile_definitions(CMSC11-Machine-Problem PRIVATE
     LEVELS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/levels/"
 )
 
+include(CTest)
+if(BUILD_TESTING)
+    add_executable(player_health_test tests/player_health_test.c src/player.c)
+    target_include_directories(player_health_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(player_health_test PRIVATE raylib)
+    add_test(NAME player_health COMMAND player_health_test)
+endif()
+
 install(TARGETS CMSC11-Machine-Problem RUNTIME DESTINATION .)
 install(DIRECTORY Assets levels DESTINATION .)
 

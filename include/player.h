@@ -56,9 +56,8 @@ void player_read_input(player_input_t *in);
 void player_update(player_t *p, const player_input_t *in, const int *tiles,
                    int cols, int rows, float dt);
 void player_stomp_bounce(player_t *p);
-bool player_take_hit(player_t *p);
-bool player_lose_life(player_t *p);
-void player_respawn(player_t *p, float x, float y);
+bool player_update_health(player_t *p, bool hit, bool fell,
+                          float spawn_x, float spawn_y);
 void player_add_bubbles(player_t *p, int count);
 
 #endif
