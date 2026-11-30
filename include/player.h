@@ -12,7 +12,7 @@
 #define PLAYER_HEIGHT (TILE_SIZE * 2) /* 64px: 2x taller than the 1-tile first shelf */
 #define PLAYER_MAX_HEARTS 3
 #define PLAYER_START_LIVES 3
-#define BUBBLES_PER_1UP 75 /* proposal says 75, README says 70: confirm with the team */
+#define BUBBLES_PER_1UP 70
 
 /* One frame of player input, filled by player_read_input(). */
 typedef struct {

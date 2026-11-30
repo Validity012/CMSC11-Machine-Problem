@@ -30,7 +30,7 @@ int main(void)
         game_draw(&game);
     }
 
-    game_cleanup();
+    game_cleanup(&game);
     CloseWindow();
     return 0;
 }

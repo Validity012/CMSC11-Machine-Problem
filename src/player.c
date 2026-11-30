@@ -411,12 +411,11 @@ bool player_update_health(player_t *p, bool hit, bool fell,
  */
 void player_add_bubbles(player_t *p, int count)
 {
-    int i;
-
-    for (i = 0; i < count; i++) {
-        p->bubbles++;
-        if (p->bubbles % BUBBLES_PER_1UP == 0) {
-            p->lives++;
-        }
+    if (count <= 0) {
+        return;
     }
+
+    int old_groups = p->bubbles / BUBBLES_PER_1UP;
+    p->bubbles += count;
+    p->lives += p->bubbles / BUBBLES_PER_1UP - old_groups;
 }

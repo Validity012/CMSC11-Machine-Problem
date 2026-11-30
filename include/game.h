@@ -19,12 +19,15 @@ typedef struct {
     player_t player;
     walker_t walkers[STAGE1_MAX_WALKERS];
     int walker_count;
+    Vector2 bubble_centers[WORLD_ROWS * WORLD_COLS];
+    int bubble_count;
+    Texture2D bubble_texture;
 } game_t;
 
 void game_init(game_t *game);
 void game_update(game_t *game);
 void game_draw(const game_t *game);
 bool game_should_exit(const game_t *game);
-void game_cleanup(void);
+void game_cleanup(const game_t *game);
 
 #endif

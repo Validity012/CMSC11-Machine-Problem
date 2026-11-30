@@ -72,6 +72,11 @@ if(BUILD_TESTING)
     target_include_directories(walker_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(walker_test PRIVATE raylib)
     add_test(NAME walker COMMAND walker_test)
+
+    add_executable(bubble_test tests/bubble_test.c src/bubble.c src/player.c)
+    target_include_directories(bubble_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(bubble_test PRIVATE raylib)
+    add_test(NAME bubbles COMMAND bubble_test)
 endif()
 
 install(TARGETS CMSC11-Machine-Problem RUNTIME DESTINATION .)

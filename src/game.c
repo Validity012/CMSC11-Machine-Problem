@@ -1,24 +1,26 @@
 #include "game.h"
 #include "menu.h"
 #include "paths.h"
+#include "bubble.h"
 #include "player.h"
 #include "raylib.h"
 #include "stage1_library.h"
 
-/* Place a walker by writing M in an open map tile directly above solid floor. */
-static void spawn_walkers(game_t *game) {
+/* Stage markers: M for a walker, lowercase o for a bubble. */
+static void spawn_stage_objects(game_t *game) {
     game->walker_count = 0;
-    for (int row = 0; row < CHUNK1_ROWS - 1; row++) {
+    game->bubble_count = 0;
+    for (int row = 0; row < CHUNK1_ROWS; row++) {
         for (int col = 0; col < CHUNK1_COLS; col++) {
-            if (stage1_library_get_char(col, row) != 'M') {
-                continue;
-            }
-            if (walker_spawn(&game->walkers[game->walker_count], game->tiles,
-                             CHUNK1_COLS, CHUNK1_ROWS, col, row)) {
+            char tile = stage1_library_get_char(col, row);
+            if (tile == 'o' && game->tiles[row * CHUNK1_COLS + col] != TILE_SOLID) {
+                game->bubble_centers[game->bubble_count++] = (Vector2){
+                    (col + 0.5f) * TILE_SIZE, (row + 0.5f) * TILE_SIZE
+                };
+            } else if (tile == 'M' && game->walker_count < STAGE1_MAX_WALKERS &&
+                       walker_spawn(&game->walkers[game->walker_count], game->tiles,
+                                    CHUNK1_COLS, CHUNK1_ROWS, col, row)) {
                 game->walker_count++;
-                if (game->walker_count == STAGE1_MAX_WALKERS) {
-                    return;
-                }
             }
         }
     }
@@ -42,6 +44,8 @@ void game_init(game_t *game) {
     game->current_state = STATE_MENU;
     game->exit_requested = false;
     game->walker_count = 0;
+    game->bubble_count = 0;
+    game->bubble_texture = LoadTexture(asset_path("sprites/collectible/bubble.png"));
     stage1_library_init(game->tiles, &game->stage1_spawn);
     player_init(&game->player, game->stage1_spawn.x, game->stage1_spawn.y);
     init_menu();
@@ -56,7 +60,7 @@ void game_update(game_t *game) {
                 stage1_library_cleanup();
                 stage1_library_init(game->tiles, &game->stage1_spawn);
                 player_init(&game->player, game->stage1_spawn.x, game->stage1_spawn.y);
-                spawn_walkers(game);
+                spawn_stage_objects(game);
                 game->current_state = STATE_GAMEPLAY;
             } else if (action == MENU_EXIT) {
                 game->exit_requested = true;
@@ -85,6 +89,7 @@ void game_update(game_t *game) {
             player_update(player, &input, game->tiles, CHUNK1_COLS, CHUNK1_ROWS, dt);
 
             bool walker_hit = update_walkers(game, old_x, old_y, dt);
+            bubbles_collect(game->bubble_centers, &game->bubble_count, player);
             bool hazard_hit = stage1_library_update(player, dt);
             bool fell = player->y >= CHUNK1_ROWS * TILE_SIZE;
             if (player_update_health(player, walker_hit || hazard_hit, fell,
@@ -111,6 +116,7 @@ void game_draw(const game_t *game) {
 
             BeginMode2D(stage1_library_get_camera());
                 stage1_library_render(&game->player);
+                bubbles_draw(game->bubble_texture, game->bubble_centers, game->bubble_count);
             EndMode2D();
 
             /* HUD strip over the top of the map. */
@@ -131,6 +137,8 @@ bool game_should_exit(const game_t *game) {
     return game->exit_requested;
 }
 
-void game_cleanup(void) {
+/* Release the textures owned by the game and Stage 1. */
+void game_cleanup(const game_t *game) {
+    UnloadTexture(game->bubble_texture);
     stage1_library_cleanup();
 }
