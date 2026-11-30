@@ -1,17 +1,30 @@
 #ifndef GAME_H
 #define GAME_H
 
-#include <stdbool.h>
+#include "enemy.h"
+#include "stage1_map.h"
 
 typedef enum {
     STATE_MENU,
     STATE_GAMEPLAY
 } GameState;
 
-void game_init(void);
-void game_update(void);
-void game_draw(void);
-bool game_should_exit(void);
+#define STAGE1_MAX_WALKERS 32
+
+typedef struct {
+    GameState current_state;
+    bool exit_requested;
+    int tiles[WORLD_ROWS * WORLD_COLS];
+    Vector2 stage1_spawn;
+    player_t player;
+    walker_t walkers[STAGE1_MAX_WALKERS];
+    int walker_count;
+} game_t;
+
+void game_init(game_t *game);
+void game_update(game_t *game);
+void game_draw(const game_t *game);
+bool game_should_exit(const game_t *game);
 void game_cleanup(void);
 
 #endif

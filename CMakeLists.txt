@@ -67,6 +67,11 @@ if(BUILD_TESTING)
     target_include_directories(player_health_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(player_health_test PRIVATE raylib)
     add_test(NAME player_health COMMAND player_health_test)
+
+    add_executable(walker_test tests/walker_test.c src/enemy.c src/player.c)
+    target_include_directories(walker_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(walker_test PRIVATE raylib)
+    add_test(NAME walker COMMAND walker_test)
 endif()
 
 install(TARGETS CMSC11-Machine-Problem RUNTIME DESTINATION .)
