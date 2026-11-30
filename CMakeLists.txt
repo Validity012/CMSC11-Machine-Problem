@@ -82,6 +82,11 @@ if(BUILD_TESTING)
     target_include_directories(towel_glide_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(towel_glide_test PRIVATE raylib)
     add_test(NAME towel_glide COMMAND towel_glide_test)
+
+    add_executable(projectile_test tests/projectile_test.c src/projectile.c src/enemy.c src/player.c)
+    target_include_directories(projectile_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(projectile_test PRIVATE raylib)
+    add_test(NAME projectile COMMAND projectile_test)
 endif()
 
 install(TARGETS CMSC11-Machine-Problem RUNTIME DESTINATION .)

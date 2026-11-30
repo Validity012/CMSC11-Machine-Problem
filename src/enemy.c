@@ -1,11 +1,10 @@
 #include "enemy.h"
 
-#define WALKER_SPEED 72.0f
-
 /* A walker needs an open tile and a solid tile directly below it. */
 static bool walker_has_floor(const int *tiles, int cols, int col, int row)
 {
-    return tiles[row * cols + col] != TILE_SOLID &&
+    int tile = tiles[row * cols + col];
+    return tile != TILE_SOLID && tile != TILE_PIT &&
            tiles[(row + 1) * cols + col] == TILE_SOLID;
 }
 

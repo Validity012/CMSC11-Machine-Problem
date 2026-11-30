@@ -27,6 +27,8 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
 
             if (ch == '#' || ch == 'T' || ch == 'B' || ch == 'L') {
                 tiles_out[idx] = TILE_SOLID;
+            } else if (ch == '^') {
+                tiles_out[idx] = TILE_PIT;
             } else if (ch == 'P') {
                 // Static 3-tile tall solid pillar block
                 for (int pr = r; pr < r + 3 && pr < WORLD_ROWS; pr++) {

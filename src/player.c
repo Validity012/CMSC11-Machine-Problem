@@ -41,12 +41,9 @@ static int tile_at(const int *tiles, int cols, int rows, int tx, int ty)
     return tiles[ty * cols + tx];
 }
 
-/*
- * Purpose: Check whether Lee's box at (x, y) overlaps any solid tile.
- * Parameters: x, y (by value), tiles (by address, read only), cols, rows (by value)
- * Returns: true if the box touches a solid tile, false otherwise
- */
-static bool rect_hits_solid(float x, float y, const int *tiles, int cols, int rows)
+/* Check whether Lee's box overlaps a tile of the requested kind. */
+static bool rect_hits_tile(float x, float y, const int *tiles,
+                           int cols, int rows, int tile)
 {
     int left = (int)floorf(x / TILE_SIZE);
     int right = (int)floorf((x + PLAYER_WIDTH - EDGE_EPSILON) / TILE_SIZE);
@@ -57,12 +54,19 @@ static bool rect_hits_solid(float x, float y, const int *tiles, int cols, int ro
 
     for (ty = top; ty <= bottom; ty++) {
         for (tx = left; tx <= right; tx++) {
-            if (tile_at(tiles, cols, rows, tx, ty) == TILE_SOLID) {
+            if (tile_at(tiles, cols, rows, tx, ty) == tile) {
                 return true;
             }
         }
     }
     return false;
+}
+
+/* A marked pit costs a life even when the map has solid tiles below it. */
+bool player_fell(const player_t *p, const int *tiles, int cols, int rows)
+{
+    return p->y >= (float)(rows * TILE_SIZE) ||
+           rect_hits_tile(p->x, p->y, tiles, cols, rows, TILE_PIT);
 }
 
 /*
@@ -87,7 +91,7 @@ static bool player_on_ladder(const player_t *p, const int *tiles, int cols, int 
 static void move_x(player_t *p, const int *tiles, int cols, int rows, float dt)
 {
     p->x += p->vx * dt;
-    if (rect_hits_solid(p->x, p->y, tiles, cols, rows)) {
+    if (rect_hits_tile(p->x, p->y, tiles, cols, rows, TILE_SOLID)) {
         if (p->vx > 0.0f) {
             p->x = floorf((p->x + PLAYER_WIDTH - EDGE_EPSILON) / TILE_SIZE) * TILE_SIZE
                    - PLAYER_WIDTH;
@@ -108,7 +112,7 @@ static void move_y(player_t *p, const int *tiles, int cols, int rows, float dt)
 {
     p->on_ground = false;
     p->y += p->vy * dt;
-    if (rect_hits_solid(p->x, p->y, tiles, cols, rows)) {
+    if (rect_hits_tile(p->x, p->y, tiles, cols, rows, TILE_SOLID)) {
         if (p->vy > 0.0f) {
             p->y = floorf((p->y + PLAYER_HEIGHT - EDGE_EPSILON) / TILE_SIZE) * TILE_SIZE
                    - PLAYER_HEIGHT;
@@ -218,7 +222,7 @@ void player_init(player_t *p, float x, float y)
 /*
  * Purpose: Read the keyboard and mouse into one frame of input.
  *          Left/Right or A/D move (Left Shift runs), Up/Down or W/S climb, Space jumps/glides,
- *          Q stomps, E grabs or lets go of a ladder, left click shoots.
+ *          Q stomps, E grabs or lets go of a ladder, X or left click shoots.
  * Parameters: in (by address, modified)
  * Returns: nothing
  */
@@ -233,7 +237,7 @@ void player_read_input(player_input_t *in)
     in->jump_held = IsKeyDown(KEY_SPACE);
     in->stomp_pressed = IsKeyPressed(KEY_Q);
     in->climb_pressed = IsKeyPressed(KEY_E);
-    in->shoot_pressed = IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    in->shoot_pressed = IsKeyPressed(KEY_X) || IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
 }
 
 /*
@@ -318,7 +322,7 @@ void player_update(player_t *p, const player_input_t *in, const int *tiles,
         }
     }
 
-    /* Left click shoots, but only after the toothpaste and off cooldown. */
+    /* Shooting needs the toothpaste and a finished cooldown. */
     if (in->shoot_pressed && p->has_toothpaste && p->shoot_cooldown <= 0.0f) {
         p->shot_fired = true;
         p->shoot_cooldown = SHOOT_COOLDOWN;

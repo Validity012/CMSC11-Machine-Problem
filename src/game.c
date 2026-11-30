@@ -6,11 +6,17 @@
 #include "raylib.h"
 #include "stage1_library.h"
 
-/* Stage markers: M for a walker, lowercase o for a bubble, U for the towel. */
+#include <stddef.h>
+
+/* Stage markers: M walker, o bubble, U towel, lowercase p toothpaste. */
 static void spawn_stage_objects(game_t *game) {
     game->walker_count = 0;
     game->bubble_count = 0;
     game->towel_placed = false;
+    game->toothpaste_placed = false;
+    for (int i = 0; i < PROJECTILE_SLOTS; i++) {
+        game->shots[i].remaining = 0.0f;
+    }
     for (int row = 0; row < CHUNK1_ROWS; row++) {
         for (int col = 0; col < CHUNK1_COLS; col++) {
             char tile = stage1_library_get_char(col, row);
@@ -28,8 +34,31 @@ static void spawn_stage_objects(game_t *game) {
                     (float)(col * TILE_SIZE), (float)(row * TILE_SIZE)
                 };
                 game->towel_placed = true;
+            } else if (tile == 'p' && !game->toothpaste_placed &&
+                       game->tiles[row * CHUNK1_COLS + col] != TILE_SOLID) {
+                game->toothpaste_position = (Vector2){
+                    (float)(col * TILE_SIZE), (float)(row * TILE_SIZE)
+                };
+                game->toothpaste_placed = true;
             }
         }
+    }
+}
+
+/* Advance existing shots and start a new one after the player's cooldown. */
+static void update_projectiles(game_t *game, float dt) {
+    projectile_t *free_slot = NULL;
+
+    for (int i = 0; i < PROJECTILE_SLOTS; i++) {
+        projectile_t *shot = &game->shots[i];
+        projectile_update(shot, game->tiles, CHUNK1_COLS, CHUNK1_ROWS,
+                          game->walkers, game->walker_count, dt);
+        if (shot->remaining == 0.0f && free_slot == NULL) {
+            free_slot = shot;
+        }
+    }
+    if (game->player.shot_fired && free_slot != NULL) {
+        projectile_fire(free_slot, &game->player);
     }
 }
 
@@ -96,14 +125,18 @@ void game_update(game_t *game) {
             player_read_input(&input);
             player_update(player, &input, game->tiles, CHUNK1_COLS, CHUNK1_ROWS, dt);
 
+            update_projectiles(game, dt);
             bool walker_hit = update_walkers(game, old_x, old_y, dt);
             bubbles_collect(game->bubble_centers, &game->bubble_count, player);
             if (game->towel_placed && !player->has_towel) {
                 player_try_pick_up_towel(player, game->towel_position.x,
                                          game->towel_position.y);
             }
+            if (game->toothpaste_placed && !player->has_toothpaste) {
+                projectile_pick_up_toothpaste(player, game->toothpaste_position);
+            }
             bool hazard_hit = stage1_library_update(player, dt);
-            bool fell = player->y >= CHUNK1_ROWS * TILE_SIZE;
+            bool fell = player_fell(player, game->tiles, CHUNK1_COLS, CHUNK1_ROWS);
             if (player_update_health(player, walker_hit || hazard_hit, fell,
                                      game->stage1_spawn.x, game->stage1_spawn.y)) {
                 game->current_state = STATE_MENU;
@@ -129,6 +162,9 @@ void game_draw(const game_t *game) {
             BeginMode2D(stage1_library_get_camera());
                 stage1_library_render(&game->player);
                 bubbles_draw(game->bubble_texture, game->bubble_centers, game->bubble_count);
+                for (int i = 0; i < PROJECTILE_SLOTS; i++) {
+                    projectile_draw(&game->shots[i]);
+                }
             EndMode2D();
 
             /* HUD strip over the top of the map. */

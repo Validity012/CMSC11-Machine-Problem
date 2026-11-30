@@ -4,6 +4,8 @@
 #include "player.h"
 #include "raylib.h"
 
+#define WALKER_SPEED 72.0f
+
 typedef struct {
     float x;
     float y;

@@ -2,6 +2,7 @@
 #define GAME_H
 
 #include "enemy.h"
+#include "projectile.h"
 #include "stage1_map.h"
 
 typedef enum {
@@ -10,6 +11,8 @@ typedef enum {
 } GameState;
 
 #define STAGE1_MAX_WALKERS 32
+/* A shot lasts 0.8 seconds, with a 0.4 second gap between shots. */
+#define PROJECTILE_SLOTS 3
 
 typedef struct {
     GameState current_state;
@@ -24,6 +27,9 @@ typedef struct {
     Texture2D bubble_texture;
     Vector2 towel_position;
     bool towel_placed;
+    Vector2 toothpaste_position;
+    bool toothpaste_placed;
+    projectile_t shots[PROJECTILE_SLOTS];
 } game_t;
 
 void game_init(game_t *game);
