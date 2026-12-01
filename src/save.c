@@ -14,6 +14,8 @@
 #define NOGDI
 #define NOUSER
 #include <windows.h>
+#else
+#include <sys/stat.h>
 #endif
 
 #define SAVE_NAME "lee_save.txt"
@@ -293,55 +295,88 @@ bool scores_add_file(const char *path, float time, int bubbles)
     return true;
 }
 
-/* Get a filename next to the executable, or in the current directory. */
-static bool application_path(char path[PATH_SIZE], const char *name)
+/* Return a per-user data directory that the installed game can write to. */
+static bool user_data_directory(char path[PATH_SIZE])
 {
-    const char *directory = GetApplicationDirectory();
-    const size_t size = strlen(directory);
-    const bool needs_slash = size > 0 && directory[size - 1] != '/' && directory[size - 1] != '\\';
-    const int length = snprintf(path, PATH_SIZE, "%s%s%s", directory,
-                                needs_slash ? "/" : "", name);
+#ifdef _WIN32
+    char base[PATH_SIZE];
+    const DWORD length = GetEnvironmentVariableA("LOCALAPPDATA", base, (DWORD)PATH_SIZE);
+    if (length == 0 || length >= (DWORD)PATH_SIZE) {
+        return false;
+    }
+    const int written = snprintf(path, PATH_SIZE, "%s\\Lee Go", base);
+    if (written < 0 || written >= PATH_SIZE) {
+        return false;
+    }
+    if (CreateDirectoryA(path, NULL) == 0 && GetLastError() != ERROR_ALREADY_EXISTS) {
+        return false;
+    }
+    return true;
+#else
+    const char *home = getenv("HOME");
+    if (home == NULL || *home == '\0') {
+        return false;
+    }
+    const int written = snprintf(path, PATH_SIZE, "%s/.lee-go", home);
+    if (written < 0 || written >= PATH_SIZE) {
+        return false;
+    }
+    if (mkdir(path, 0700) != 0 && errno != EEXIST) {
+        return false;
+    }
+    return true;
+#endif
+}
+
+/* Get a file in the per-user data directory. */
+static bool data_file_path(char path[PATH_SIZE], const char *name)
+{
+    char directory[PATH_SIZE];
+    if (!user_data_directory(directory)) {
+        return false;
+    }
+    const int length = snprintf(path, PATH_SIZE, "%s/%s", directory, name);
     return length >= 0 && length < PATH_SIZE;
 }
 
-/* Check if the executable's save file exists. */
+/* Check if the user's save file exists. */
 bool save_exists(void)
 {
     char path[PATH_SIZE];
-    return application_path(path, SAVE_NAME) && FileExists(path);
+    return data_file_path(path, SAVE_NAME) && FileExists(path);
 }
 
-/* Write the executable's save file. */
+/* Write the user's save file. */
 bool save_write(const save_data_t *data)
 {
     char path[PATH_SIZE];
-    return application_path(path, SAVE_NAME) && save_write_file(path, data);
+    return data_file_path(path, SAVE_NAME) && save_write_file(path, data);
 }
 
-/* Read the executable's save file. */
+/* Read the user's save file. */
 bool save_read(save_data_t *data)
 {
     char path[PATH_SIZE];
-    return application_path(path, SAVE_NAME) && save_read_file(path, data);
+    return data_file_path(path, SAVE_NAME) && save_read_file(path, data);
 }
 
 /* Remove the save file; a save that was already absent is also cleared. */
 bool save_clear(void)
 {
     char path[PATH_SIZE];
-    return application_path(path, SAVE_NAME) && (remove(path) == 0 || errno == ENOENT);
+    return data_file_path(path, SAVE_NAME) && (remove(path) == 0 || errno == ENOENT);
 }
 
-/* Load the best runs from the executable's score file. */
+/* Load the best runs from the user's score file. */
 int scores_load(score_entry_t *entries, int max_entries)
 {
     char path[PATH_SIZE];
-    return application_path(path, SCORES_NAME) ? scores_load_file(path, entries, max_entries) : 0;
+    return data_file_path(path, SCORES_NAME) ? scores_load_file(path, entries, max_entries) : 0;
 }
 
-/* Add a run to the executable's score file. */
+/* Add a run to the user's score file. */
 bool scores_add(float time, int bubbles)
 {
     char path[PATH_SIZE];
-    return application_path(path, SCORES_NAME) && scores_add_file(path, time, bubbles);
+    return data_file_path(path, SCORES_NAME) && scores_add_file(path, time, bubbles);
 }

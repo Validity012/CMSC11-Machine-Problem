@@ -3,6 +3,14 @@
 #endif
 #include <assert.h>
 #include <stdio.h>
+#include <stdlib.h>
+
+#ifdef _WIN32
+#include <direct.h>
+#else
+#include <sys/stat.h>
+#include <unistd.h>
+#endif
 
 #include "save.h"
 
@@ -151,6 +159,37 @@ static void test_score_io_failure(void)
     assert(!scores_add_file("save_test_missing_dir/scores.txt", 1.0f, 2));
 }
 
+/* The default save path must use a writable per-user directory. */
+static void test_user_data_path(void)
+{
+    const char *base = "save_test_localappdata";
+    const save_data_t saved = { 1, 2, 3, 4, 5.0f, true, false, true };
+    save_data_t loaded = { 0 };
+
+#ifdef _WIN32
+    assert(_mkdir(base) == 0);
+    assert(_putenv_s("LOCALAPPDATA", base) == 0);
+#else
+    assert(mkdir(base, 0700) == 0);
+    assert(setenv("HOME", base, 1) == 0);
+#endif
+
+    assert(save_write(&saved));
+    assert(save_exists());
+    assert(save_read(&loaded));
+    assert_save_matches(&loaded, &saved);
+    assert(save_clear());
+    assert(!save_exists());
+
+#ifdef _WIN32
+    assert(_rmdir("save_test_localappdata\\Lee Go") == 0);
+    assert(_rmdir(base) == 0);
+#else
+    assert(rmdir("save_test_localappdata/.lee-go") == 0);
+    assert(rmdir(base) == 0);
+#endif
+}
+
 /* Exercise the real files using dedicated names in the build directory. */
 int main(void)
 {
@@ -162,6 +201,7 @@ int main(void)
     test_score_trimming();
     test_malformed_scores();
     test_score_io_failure();
+    test_user_data_path();
     puts("Save round-trip, validation, and high score tests passed.");
     return 0;
 }
