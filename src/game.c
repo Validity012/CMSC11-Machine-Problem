@@ -142,7 +142,7 @@ void game_update(game_t *game) {
             update_projectiles(game, dt);
             bool walker_hit = update_walkers(game, old_x, old_y, dt);
             bool goalie_hit = false;
-            if (game->goalie_placed && game->goalie.alive) {
+            if (game->goalie_placed) {
                 goalie_take_player_shots(&game->goalie, game->shots, PROJECTILE_SLOTS);
                 goalie_update(&game->goalie, game->goalie_shots, GOALIE_MAX_SHOTS,
                               game->tiles, CHUNK1_COLS, CHUNK1_ROWS, dt);
