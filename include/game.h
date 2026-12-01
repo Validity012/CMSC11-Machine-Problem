@@ -2,6 +2,7 @@
 #define GAME_H
 
 #include "enemy.h"
+#include "goalie.h"
 #include "projectile.h"
 #include "stage1_map.h"
 
@@ -30,6 +31,9 @@ typedef struct {
     Vector2 toothpaste_position;
     bool toothpaste_placed;
     projectile_t shots[PROJECTILE_SLOTS];
+    goalie_t goalie;
+    goalie_shot_t goalie_shots[GOALIE_MAX_SHOTS];
+    bool goalie_placed;
 } game_t;
 
 void game_init(game_t *game);

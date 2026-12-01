@@ -80,7 +80,7 @@ static void test_rejects(void)
     assert(!level_map_load_file(&map, NULL));
 }
 
-// The bundled Stage 1 file must match the old hardcoded map exactly.
+// The bundled Stage 1 file must match the expected layout exactly.
 static void test_bundled_level(void)
 {
     level_map_t map;
@@ -90,6 +90,7 @@ static void test_bundled_level(void)
     assert(map.width == 128 && map.height == 32);
     assert(map.spawn_column == 2 && map.spawn_row == 13);
     assert(map.exit_column == 33 && map.exit_row == 29);
+    assert(level_map_at(&map, 119, 9) == 'p');
 
     for (int row = 0; row < map.height; row++) {
         for (int column = 0; column < map.width; column++) {
@@ -97,7 +98,7 @@ static void test_bundled_level(void)
             checksum *= 16777619u;
         }
     }
-    assert((checksum & 0xffffffffu) == 347823243u);
+    assert((checksum & 0xffffffffu) == 2782426365u);
 
     assert(!level_map_load(&map, 0));
     assert(!level_map_load(&map, 4));
