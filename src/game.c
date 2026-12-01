@@ -181,7 +181,6 @@ void game_update(game_t *game) {
 
         case STATE_GAMEPLAY: {
             float dt = GetFrameTime();
-            game->elapsed += dt;
 
             if (IsKeyPressed(KEY_ESCAPE)) {
                 save_run(game);
@@ -192,6 +191,7 @@ void game_update(game_t *game) {
             if (dt > 0.05f) {
                 dt = 0.05f;
             }
+            game->elapsed += dt;
 
             player_t *player = &game->player;
             float old_x = player->x;
@@ -265,7 +265,10 @@ bool game_should_exit(const game_t *game) {
 }
 
 /* Release the textures owned by the game and Stage 1. */
-void game_cleanup(const game_t *game) {
+void game_cleanup(game_t *game) {
+    if (game->current_state == STATE_GAMEPLAY) {
+        save_run(game);
+    }
     UnloadTexture(game->bubble_texture);
     stage1_library_cleanup();
 }

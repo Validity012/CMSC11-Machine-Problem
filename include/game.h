@@ -38,6 +38,6 @@ void game_init(game_t *game, bool continue_saved);
 void game_update(game_t *game);
 void game_draw(const game_t *game);
 bool game_should_exit(const game_t *game);
-void game_cleanup(const game_t *game);
+void game_cleanup(game_t *game);
 
 #endif

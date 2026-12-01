@@ -77,7 +77,8 @@ void draw_menu(void) {
     }
 
     if (has_best_score) {
-        const char *best_text = TextFormat("Best: %.2fs", best_score.time);
+        const char *best_text = TextFormat("Best: %.2fs, %d bubbles",
+                                           best_score.time, best_score.bubbles);
         DrawText(best_text, (1280 - MeasureText(best_text, 24)) / 2, 520, 24, BLACK);
     }
 }
