@@ -97,6 +97,11 @@ if(BUILD_TESTING)
         LEVELS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/levels/"
     )
     add_test(NAME level_loader COMMAND level_loader_test)
+
+    add_executable(save_test tests/save_test.c src/save.c)
+    target_include_directories(save_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(save_test PRIVATE raylib)
+    add_test(NAME save COMMAND save_test)
 endif()
 
 install(TARGETS CMSC11-Machine-Problem RUNTIME DESTINATION .)

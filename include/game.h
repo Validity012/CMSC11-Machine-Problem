@@ -20,6 +20,8 @@ typedef struct {
     int tiles[WORLD_ROWS * WORLD_COLS];
     Vector2 stage1_spawn;
     player_t player;
+    int level; /* Saved level number; only Stage 1 is playable. */
+    float elapsed;
     walker_t walkers[STAGE1_MAX_WALKERS];
     int walker_count;
     Vector2 bubble_centers[WORLD_ROWS * WORLD_COLS];
@@ -32,7 +34,7 @@ typedef struct {
     projectile_t shots[PROJECTILE_SLOTS];
 } game_t;
 
-void game_init(game_t *game);
+void game_init(game_t *game, bool continue_saved);
 void game_update(game_t *game);
 void game_draw(const game_t *game);
 bool game_should_exit(const game_t *game);
