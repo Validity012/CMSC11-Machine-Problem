@@ -222,11 +222,16 @@ void game_update(game_t *game) {
             player_read_input(&input);
             player_update(player, &input, game->tiles, CHUNK1_COLS, CHUNK1_ROWS, dt);
 
+            bool shot_was_active[PROJECTILE_SLOTS];
+            for (int i = 0; i < PROJECTILE_SLOTS; i++) {
+                shot_was_active[i] = game->shots[i].remaining > 0.0f;
+            }
             update_projectiles(game, dt);
             bool walker_hit = update_walkers(game, old_x, old_y, dt);
             bool goalie_hit = false;
             if (game->goalie_placed) {
-                goalie_take_player_shots(&game->goalie, game->shots, PROJECTILE_SLOTS);
+                goalie_take_player_shots(&game->goalie, game->shots, PROJECTILE_SLOTS,
+                                         shot_was_active);
                 goalie_update(&game->goalie, game->goalie_shots, GOALIE_MAX_SHOTS,
                               game->tiles, CHUNK1_COLS, CHUNK1_ROWS, dt);
                 Rectangle lee = { player->x, player->y, PLAYER_WIDTH, PLAYER_HEIGHT };

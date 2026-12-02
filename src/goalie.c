@@ -187,7 +187,8 @@ bool goalie_shots_hit_player(goalie_shot_t *shots, int shot_count, Rectangle pla
 }
 
 /* Each active toothpaste shot inside the living boss deals one point. */
-void goalie_take_player_shots(goalie_t *boss, projectile_t *shots, int shot_count)
+void goalie_take_player_shots(goalie_t *boss, projectile_t *shots, int shot_count,
+                              const bool *shot_was_active)
 {
     if (!boss->alive) {
         return;
@@ -195,7 +196,10 @@ void goalie_take_player_shots(goalie_t *boss, projectile_t *shots, int shot_coun
 
     Rectangle box = goalie_bounds(boss);
     for (int i = 0; i < shot_count; i++) {
-        if (shots[i].remaining > 0.0f && CheckCollisionPointRec(shots[i].position, box)) {
+        if (shot_was_active != NULL && !shot_was_active[i]) {
+            continue;
+        }
+        if (CheckCollisionPointRec(shots[i].position, box)) {
             shots[i].remaining = 0.0f;
             boss->hp--;
             if (boss->hp == 0) {
