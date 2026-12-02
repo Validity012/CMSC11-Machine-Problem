@@ -8,6 +8,7 @@ The submitted record for the Lee Go! machine problem. The living version of most
 | Scrum playbook | [playbook/scrum-playbook.md](playbook/scrum-playbook.md) | [playbook/scrum-playbook.pdf](playbook/scrum-playbook.pdf) | Chrivin |
 | Team quick guide | [quick-guide/team-quick-guide.md](quick-guide/team-quick-guide.md) | [quick-guide/team-quick-guide.pdf](quick-guide/team-quick-guide.pdf) | Chrivin |
 | Status report 01, 18 November | - | [reports/2026-11-18-status-report.pdf](reports/2026-11-18-status-report.pdf) | Chrivin |
+| Status report 02, 2 December | - | [reports/2026-12-02-status-report.pdf](reports/2026-12-02-status-report.pdf) | Chrivin |
 
 ## Layout
 
