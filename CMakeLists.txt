@@ -34,6 +34,7 @@ set(PROJECT_SOURCES
     src/bubble.c
     src/enemy.c
     src/game.c
+    src/goalie.c
     src/input.c
     src/level.c
     src/level_loader.c
@@ -88,6 +89,11 @@ if(BUILD_TESTING)
     target_include_directories(projectile_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(projectile_test PRIVATE raylib)
     add_test(NAME projectile COMMAND projectile_test)
+
+    add_executable(goalie_test tests/goalie_test.c src/goalie.c)
+    target_include_directories(goalie_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(goalie_test PRIVATE raylib)
+    add_test(NAME goalie COMMAND goalie_test)
 
     add_executable(level_loader_test tests/level_loader_test.c src/level_loader.c src/paths.c)
     target_include_directories(level_loader_test PRIVATE ${PROJECT_INCLUDE_DIR})

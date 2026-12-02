@@ -9,15 +9,18 @@
 
 #include <stddef.h>
 
-/* Stage markers: M walker, o bubble, U towel, lowercase p toothpaste. */
+/* Stage markers: M walker, o bubble, U towel, p toothpaste, G goalie. */
 static void spawn_stage_objects(game_t *game) {
     game->walker_count = 0;
     game->bubble_count = 0;
     game->towel_placed = false;
     game->toothpaste_placed = false;
+    game->goalie_placed = false;
+    goalie_clear_shots(game->goalie_shots, GOALIE_MAX_SHOTS);
     for (int i = 0; i < PROJECTILE_SLOTS; i++) {
         game->shots[i].remaining = 0.0f;
     }
+    bool found_goalie_marker = false;
     for (int row = 0; row < CHUNK1_ROWS; row++) {
         for (int col = 0; col < CHUNK1_COLS; col++) {
             char tile = stage1_library_get_char(col, row);
@@ -41,6 +44,16 @@ static void spawn_stage_objects(game_t *game) {
                     (float)(col * TILE_SIZE), (float)(row * TILE_SIZE)
                 };
                 game->toothpaste_placed = true;
+            } else if (tile == 'G' && !found_goalie_marker) {
+                found_goalie_marker = true;
+                int bottom_row = row;
+                while (bottom_row + 1 < CHUNK1_ROWS &&
+                       stage1_library_get_char(col, bottom_row + 1) == 'G') {
+                    bottom_row++;
+                }
+                game->goalie_placed = goalie_spawn(&game->goalie, game->tiles,
+                                                   CHUNK1_COLS, CHUNK1_ROWS,
+                                                   col, bottom_row);
             }
         }
     }
@@ -202,6 +215,16 @@ void game_update(game_t *game) {
 
             update_projectiles(game, dt);
             bool walker_hit = update_walkers(game, old_x, old_y, dt);
+            bool goalie_hit = false;
+            if (game->goalie_placed) {
+                goalie_take_player_shots(&game->goalie, game->shots, PROJECTILE_SLOTS);
+                goalie_update(&game->goalie, game->goalie_shots, GOALIE_MAX_SHOTS,
+                              game->tiles, CHUNK1_COLS, CHUNK1_ROWS, dt);
+                Rectangle lee = { player->x, player->y, PLAYER_WIDTH, PLAYER_HEIGHT };
+                bool shot_hit = goalie_shots_hit_player(game->goalie_shots,
+                                                        GOALIE_MAX_SHOTS, lee);
+                goalie_hit = shot_hit || goalie_touches_player(&game->goalie, lee);
+            }
             bubbles_collect(game->bubble_centers, &game->bubble_count, player);
             if (game->towel_placed && !player->has_towel) {
                 player_try_pick_up_towel(player, game->towel_position.x,
@@ -212,7 +235,7 @@ void game_update(game_t *game) {
             }
             bool hazard_hit = stage1_library_update(player, dt);
             bool fell = player_fell(player, game->tiles, CHUNK1_COLS, CHUNK1_ROWS);
-            if (player_update_health(player, walker_hit || hazard_hit, fell,
+            if (player_update_health(player, walker_hit || goalie_hit || hazard_hit, fell,
                                      game->stage1_spawn.x, game->stage1_spawn.y)) {
                 if (!scores_add(game->elapsed, player->bubbles)) {
                     TraceLog(LOG_WARNING, "Could not save the final score.");
@@ -222,6 +245,24 @@ void game_update(game_t *game) {
             }
             break;
         }
+    }
+}
+
+/* Draw world objects that do not have a sprite. */
+static void draw_walkers_and_pickups(const game_t *game) {
+    for (int i = 0; i < game->walker_count; i++) {
+        if (game->walkers[i].alive) {
+            DrawRectangleRec(walker_bounds(&game->walkers[i]), BROWN);
+        }
+    }
+    if (game->towel_placed && !game->player.has_towel) {
+        Vector2 pos = game->towel_position;
+        DrawRectangle((int)pos.x + 4, (int)pos.y + 9, 24, 14, SKYBLUE);
+    }
+    if (game->toothpaste_placed && !game->player.has_toothpaste) {
+        Vector2 pos = game->toothpaste_position;
+        DrawRectangle((int)pos.x + 5, (int)pos.y + 11, 17, 10, LIME);
+        DrawRectangle((int)pos.x + 22, (int)pos.y + 13, 5, 6, WHITE);
     }
 }
 
@@ -241,8 +282,12 @@ void game_draw(const game_t *game) {
             BeginMode2D(stage1_library_get_camera());
                 stage1_library_render(&game->player);
                 bubbles_draw(game->bubble_texture, game->bubble_centers, game->bubble_count);
+                draw_walkers_and_pickups(game);
                 for (int i = 0; i < PROJECTILE_SLOTS; i++) {
                     projectile_draw(&game->shots[i]);
+                }
+                if (game->goalie_placed) {
+                    goalie_draw(&game->goalie, game->goalie_shots, GOALIE_MAX_SHOTS);
                 }
             EndMode2D();
 
