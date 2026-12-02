@@ -99,15 +99,14 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
     }
 }
 
-bool stage1_library_update(const player_t *p, float dt) {
+bool stage1_library_update(player_t *p, float dt) {
     library_tiles_update(dt);
     library_hazards_update((Vector2){ p->x, p->y }, dt);
     player_lee_update(p, dt);
 
     Rectangle hitbox = { p->x, p->y, PLAYER_WIDTH, PLAYER_HEIGHT };
-    library_pillars_update(hitbox, dt, level_collision_grid, current_map.width, current_map.height);
+    library_pillars_update(p, dt, level_collision_grid, current_map.width, current_map.height);
 
-    // Smooth camera follow clamped to map bounds
     camera.target.x += (p->x - camera.target.x) * 8.0f * dt;
     camera.target.y += (p->y - camera.target.y) * 6.0f * dt;
 
