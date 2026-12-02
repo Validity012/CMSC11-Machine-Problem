@@ -95,6 +95,9 @@ bool stage1_library_update(const player_t *p, float dt) {
 }
 
 void stage1_library_render(const player_t *p) {
+    // 0. Draw Repeating Library Wall Background
+    tile_draw_background();
+
     // 1. Draw Map Blocking, Pillars & Shelves
     for (int r = 0; r < WORLD_ROWS; r++) {
         for (int c = 0; c < WORLD_COLS; c++) {
