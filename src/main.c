@@ -12,8 +12,8 @@
  */
 int main(void)
 {
-    // Ask for New Game or Quit before opening a window.
-    if (launcher_run() == LAUNCHER_QUIT) {
+    const launcher_choice choice = launcher_run();
+    if (choice == LAUNCHER_QUIT) {
         return 0;
     }
 
@@ -22,14 +22,15 @@ int main(void)
     SetTargetFPS(60);
     SetExitKey(KEY_NULL); // Lets ESC return to menu instead of instantly closing the window
 
-    game_init();
+    game_t game;
+    game_init(&game, choice == LAUNCHER_CONTINUE);
 
-    while (!WindowShouldClose() && !game_should_exit()) {
-        game_update();
-        game_draw();
+    while (!WindowShouldClose() && !game_should_exit(&game)) {
+        game_update(&game);
+        game_draw(&game);
     }
 
-    game_cleanup();
+    game_cleanup(&game);
     CloseWindow();
     return 0;
 }

@@ -57,6 +57,8 @@ Lee starts in the library and works his way to the dormitory.
 | 2 | Dormitory corridors | Toothpaste (or shampoo) | Unlocks a projectile attack with a short cooldown |
 | 3 | Dormitory bathrooms | Soap | The key to the bath, required to finish the game |
 
+The Stage 1 map also has a Goalie test arena at the far right, reached by a continuous walkway from the library floor. Toothpaste sits before the arena so the boss can be tested before Level 3 is authored.
+
 ### Enemies and obstacles
 
 - **Walkers** patrol platforms. Stomp them or hit them with a projectile.
@@ -160,6 +162,8 @@ CMSC11-Machine-Problem/
 | `lee_save.txt` | Current level, hearts, lives, bubbles popped, item flags, elapsed time |
 | `lee_scores.txt` | Time and bubble total for each completed run |
 | `level1.txt` to `level3.txt` | Text tile maps with enemy and bubble positions |
+
+Save and score files live in `%LOCALAPPDATA%\Lee Go\` on Windows and `~/.lee-go/` elsewhere. They are not written beside the executable, so the installed game works without administrator access.
 
 ---
 

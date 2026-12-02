@@ -1,4 +1,5 @@
 #include "input.h"
+#include "save.h"
 
 #include <ctype.h>
 #include <stdbool.h>
@@ -36,15 +37,17 @@ static bool token_matches(const char *input, const char *word)
     return *input == '\0' && *word == '\0';
 }
 
-/* Purpose: Maps one launcher token to a choice.
- * Parameters: input (by value) is the token the player typed.
- * Returns: LAUNCHER_NEW_GAME, LAUNCHER_QUIT, or -1 when the token is
- * invalid. */
-static int parse_choice(const char *input)
+/* Map one launcher token to an available choice, or -1 if invalid. */
+static int parse_choice(const char *input, bool has_save)
 {
     if (token_matches(input, "1") || token_matches(input, "n") ||
         token_matches(input, "new") || token_matches(input, "play")) {
         return LAUNCHER_NEW_GAME;
+    }
+
+    if (has_save && (token_matches(input, "2") || token_matches(input, "c") ||
+                     token_matches(input, "continue"))) {
+        return LAUNCHER_CONTINUE;
     }
 
     if (token_matches(input, "0") || token_matches(input, "q") ||
@@ -63,13 +66,19 @@ launcher_choice launcher_run(void)
     char input[LAUNCHER_INPUT_SIZE];
 
     for (;;) {
+        const bool has_save = save_exists();
+        const char *instructions = has_save ?
+            "Enter 1 for a new game, 2 to continue, or 0 to quit." :
+            "Enter 1 for a new game or 0 to quit.";
         printf("\n=== Lee Go! ===\n");
         printf("[1] New Game\n");
+        if (has_save) {
+            printf("[2] Continue\n");
+        }
         printf("[0] Quit\n");
         printf("Enter your choice: ");
         fflush(stdout);
 
-        // Continue appears here once save.c can report an existing save.
         const int read = scanf("%19s", input);
         if (read == EOF) {
             printf("\nNo input available. Closing.\n");
@@ -78,18 +87,17 @@ launcher_choice launcher_run(void)
 
         if (read != 1) {
             flush_input_buffer();
-            printf("Invalid choice. Enter 1 for a new game or 0 to quit.\n");
+            printf("Invalid choice. %s\n", instructions);
             continue;
         }
 
         flush_input_buffer();
 
-        const int choice = parse_choice(input);
+        const int choice = parse_choice(input, has_save);
         if (choice != -1) {
             return (launcher_choice)choice;
         }
 
-        printf("Invalid choice '%s'. Enter 1 for a new game or 0 to quit.\n",
-               input);
+        printf("Invalid choice '%s'. %s\n", input, instructions);
     }
 }

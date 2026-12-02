@@ -1,17 +1,47 @@
 #ifndef GAME_H
 #define GAME_H
 
-#include <stdbool.h>
+#include "enemy.h"
+#include "goalie.h"
+#include "projectile.h"
+#include "stage1_map.h"
 
 typedef enum {
     STATE_MENU,
     STATE_GAMEPLAY
 } GameState;
 
-void game_init(void);
-void game_update(void);
-void game_draw(void);
-bool game_should_exit(void);
-void game_cleanup(void);
+#define STAGE1_MAX_WALKERS 32
+/* A shot lasts 0.8 seconds, with a 0.4 second gap between shots. */
+#define PROJECTILE_SLOTS 3
+
+typedef struct {
+    GameState current_state;
+    bool exit_requested;
+    int tiles[WORLD_ROWS * WORLD_COLS];
+    Vector2 stage1_spawn;
+    player_t player;
+    int level; /* Saved level number; only Stage 1 is playable. */
+    float elapsed;
+    walker_t walkers[STAGE1_MAX_WALKERS];
+    int walker_count;
+    Vector2 bubble_centers[WORLD_ROWS * WORLD_COLS];
+    int bubble_count;
+    Texture2D bubble_texture;
+    Vector2 towel_position;
+    bool towel_placed;
+    Vector2 toothpaste_position;
+    bool toothpaste_placed;
+    projectile_t shots[PROJECTILE_SLOTS];
+    goalie_t goalie;
+    goalie_shot_t goalie_shots[GOALIE_MAX_SHOTS];
+    bool goalie_placed;
+} game_t;
+
+void game_init(game_t *game, bool continue_saved);
+void game_update(game_t *game);
+void game_draw(const game_t *game);
+bool game_should_exit(const game_t *game);
+void game_cleanup(game_t *game);
 
 #endif

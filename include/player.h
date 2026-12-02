@@ -8,11 +8,12 @@
 #define TILE_EMPTY 0
 #define TILE_SOLID 1
 #define TILE_LADDER 2
+#define TILE_PIT 3
 #define PLAYER_WIDTH 44
 #define PLAYER_HEIGHT (TILE_SIZE * 2) /* 64px: 2x taller than the 1-tile first shelf */
 #define PLAYER_MAX_HEARTS 3
 #define PLAYER_START_LIVES 3
-#define BUBBLES_PER_1UP 75 /* proposal says 75, README says 70: confirm with the team */
+#define BUBBLES_PER_1UP 70
 
 /* One frame of player input, filled by player_read_input(). */
 typedef struct {
@@ -55,10 +56,11 @@ void player_init(player_t *p, float x, float y);
 void player_read_input(player_input_t *in);
 void player_update(player_t *p, const player_input_t *in, const int *tiles,
                    int cols, int rows, float dt);
+void player_try_pick_up_towel(player_t *p, float x, float y);
 void player_stomp_bounce(player_t *p);
-bool player_take_hit(player_t *p);
-bool player_lose_life(player_t *p);
-void player_respawn(player_t *p, float x, float y);
+bool player_fell(const player_t *p, const int *tiles, int cols, int rows);
+bool player_update_health(player_t *p, bool hit, bool fell,
+                          float spawn_x, float spawn_y);
 void player_add_bubbles(player_t *p, int count);
 
 #endif

@@ -1,65 +1,276 @@
 #include "game.h"
 #include "menu.h"
 #include "paths.h"
+#include "bubble.h"
 #include "player.h"
 #include "raylib.h"
+#include "save.h"
 #include "stage1_library.h"
 
-static GameState current_state;
-static bool exit_requested = false;
+#include <stddef.h>
 
-static int tiles[CHUNK1_COLS * CHUNK1_ROWS];
-static Vector2 stage1_spawn;
-static player_t player;
-static player_input_t input;
-
-void game_init(void) {
-    current_state = STATE_MENU;
-    exit_requested = false;
-    stage1_library_init(tiles, &stage1_spawn);
-    player_init(&player, stage1_spawn.x, stage1_spawn.y);
-    init_menu();
+/* Stage markers: M walker, o bubble, U towel, p toothpaste, G goalie. */
+static void spawn_stage_objects(game_t *game) {
+    game->walker_count = 0;
+    game->bubble_count = 0;
+    game->towel_placed = false;
+    game->toothpaste_placed = false;
+    game->goalie_placed = false;
+    goalie_clear_shots(game->goalie_shots, GOALIE_MAX_SHOTS);
+    for (int i = 0; i < PROJECTILE_SLOTS; i++) {
+        game->shots[i].remaining = 0.0f;
+    }
+    bool found_goalie_marker = false;
+    for (int row = 0; row < CHUNK1_ROWS; row++) {
+        for (int col = 0; col < CHUNK1_COLS; col++) {
+            char tile = stage1_library_get_char(col, row);
+            if (tile == 'o' && game->tiles[row * CHUNK1_COLS + col] != TILE_SOLID) {
+                game->bubble_centers[game->bubble_count++] = (Vector2){
+                    (col + 0.5f) * TILE_SIZE, (row + 0.5f) * TILE_SIZE
+                };
+            } else if (tile == 'M' && game->walker_count < STAGE1_MAX_WALKERS &&
+                       walker_spawn(&game->walkers[game->walker_count], game->tiles,
+                                    CHUNK1_COLS, CHUNK1_ROWS, col, row)) {
+                game->walker_count++;
+            } else if (tile == 'U' && !game->towel_placed &&
+                       game->tiles[row * CHUNK1_COLS + col] != TILE_SOLID) {
+                game->towel_position = (Vector2){
+                    (float)(col * TILE_SIZE), (float)(row * TILE_SIZE)
+                };
+                game->towel_placed = true;
+            } else if (tile == 'p' && !game->toothpaste_placed &&
+                       game->tiles[row * CHUNK1_COLS + col] != TILE_SOLID) {
+                game->toothpaste_position = (Vector2){
+                    (float)(col * TILE_SIZE), (float)(row * TILE_SIZE)
+                };
+                game->toothpaste_placed = true;
+            } else if (tile == 'G' && !found_goalie_marker) {
+                found_goalie_marker = true;
+                int bottom_row = row;
+                while (bottom_row + 1 < CHUNK1_ROWS &&
+                       stage1_library_get_char(col, bottom_row + 1) == 'G') {
+                    bottom_row++;
+                }
+                game->goalie_placed = goalie_spawn(&game->goalie, game->tiles,
+                                                   CHUNK1_COLS, CHUNK1_ROWS,
+                                                   col, bottom_row);
+            }
+        }
+    }
 }
 
-void game_update(void) {
-    switch (current_state) {
+/* Advance existing shots and start a new one after the player's cooldown. */
+static void update_projectiles(game_t *game, float dt) {
+    projectile_t *free_slot = NULL;
+
+    for (int i = 0; i < PROJECTILE_SLOTS; i++) {
+        projectile_t *shot = &game->shots[i];
+        projectile_update(shot, game->tiles, CHUNK1_COLS, CHUNK1_ROWS,
+                          game->walkers, game->walker_count, dt);
+        if (shot->remaining == 0.0f && free_slot == NULL) {
+            free_slot = shot;
+        }
+    }
+    if (game->player.shot_fired && free_slot != NULL) {
+        projectile_fire(free_slot, &game->player);
+    }
+}
+
+/* Move each walker and report if any of them hit Lee. */
+static bool update_walkers(game_t *game, float old_x, float old_y, float dt) {
+    bool hit = false;
+    for (int i = 0; i < game->walker_count; i++) {
+        walker_t *walker = &game->walkers[i];
+        walker_update(walker, dt);
+        if (walker_contact(walker, &game->player, old_x, old_y) == WALKER_HIT_PLAYER) {
+            hit = true;
+        }
+    }
+    return hit;
+}
+
+/* Enter the menu and refresh its save availability and best time. */
+static void show_menu(game_t *game) {
+    game->current_state = STATE_MENU;
+    init_menu(save_exists());
+}
+
+/* Read the save before replacing the current run. */
+static bool read_saved_run(save_data_t *saved) {
+    if (save_read(saved)) {
+        return true;
+    }
+    TraceLog(LOG_WARNING, "Could not read the saved run.");
+    return false;
+}
+
+/* Remove a saved run that was completed or replaced. */
+static void clear_saved_run(void) {
+    if (!save_clear()) {
+        TraceLog(LOG_WARNING, "Could not clear the saved run.");
+    }
+}
+
+/* Spawn Stage 1 entities and apply saved progress when resuming a run. */
+static void prepare_run(game_t *game, const save_data_t *saved) {
+    player_t *player = &game->player;
+    player_init(player, game->stage1_spawn.x, game->stage1_spawn.y);
+    spawn_stage_objects(game);
+    game->level = 1;
+    game->elapsed = 0.0f;
+    if (saved != NULL) {
+        game->level = saved->level;
+        game->elapsed = saved->elapsed;
+        player->hearts = saved->hearts;
+        player->lives = saved->lives;
+        player->bubbles = saved->bubbles;
+        player->has_towel = saved->has_towel;
+        player->has_toothpaste = saved->has_toothpaste;
+        player->has_soap = saved->has_soap;
+    }
+}
+
+/* Save the run's progress, not its position or the enemies' state. */
+static void save_run(const game_t *game) {
+    const player_t *player = &game->player;
+    const save_data_t saved = {
+        .level = 1,
+        .hearts = player->hearts,
+        .lives = player->lives,
+        .bubbles = player->bubbles,
+        .elapsed = game->elapsed,
+        .has_towel = player->has_towel,
+        .has_toothpaste = player->has_toothpaste,
+        .has_soap = player->has_soap,
+    };
+    if (!save_write(&saved)) {
+        TraceLog(LOG_WARNING, "Could not save the current run.");
+    }
+}
+
+/* Load Stage 1 and either resume the launcher save or open the menu. */
+void game_init(game_t *game, bool continue_saved) {
+    game->exit_requested = false;
+    game->bubble_texture = LoadTexture(asset_path("sprites/collectible/bubble.png"));
+    stage1_library_init(game->tiles, &game->stage1_spawn);
+
+    save_data_t saved;
+    const bool resumed = continue_saved && read_saved_run(&saved);
+    if (!continue_saved) {
+        clear_saved_run();
+    }
+    prepare_run(game, resumed ? &saved : NULL);
+    if (resumed) {
+        game->current_state = STATE_GAMEPLAY;
+    } else {
+        show_menu(game);
+    }
+}
+
+/* Handle the menu or advance the player, enemies, and hazards one frame. */
+void game_update(game_t *game) {
+    switch (game->current_state) {
         case STATE_MENU: {
             MenuAction action = update_menu();
-            if (action == MENU_PLAY) {
-                stage1_library_init(tiles, &stage1_spawn);
-                player_init(&player, stage1_spawn.x, stage1_spawn.y);
-                current_state = STATE_GAMEPLAY;
+            if (action == MENU_PLAY || action == MENU_CONTINUE) {
+                save_data_t saved;
+                const bool continuing = action == MENU_CONTINUE;
+                if (continuing && !read_saved_run(&saved)) {
+                    show_menu(game);
+                    break;
+                }
+                if (!continuing) {
+                    clear_saved_run();
+                }
+                stage1_library_cleanup();
+                stage1_library_init(game->tiles, &game->stage1_spawn);
+                prepare_run(game, continuing ? &saved : NULL);
+                game->current_state = STATE_GAMEPLAY;
             } else if (action == MENU_EXIT) {
-                exit_requested = true;
+                game->exit_requested = true;
             }
             break;
         }
 
         case STATE_GAMEPLAY: {
-            float dt;
+            float dt = GetFrameTime();
 
             if (IsKeyPressed(KEY_ESCAPE)) {
-                current_state = STATE_MENU;
+                save_run(game);
+                show_menu(game);
                 break;
             }
 
-            dt = GetFrameTime();
             if (dt > 0.05f) {
                 dt = 0.05f;
             }
+            game->elapsed += dt;
 
+            player_t *player = &game->player;
+            float old_x = player->x;
+            float old_y = player->y;
+            player_input_t input;
             player_read_input(&input);
-            player_update(&player, &input, tiles, CHUNK1_COLS, CHUNK1_ROWS, dt);
-            stage1_library_update(&player, dt);
+            player_update(player, &input, game->tiles, CHUNK1_COLS, CHUNK1_ROWS, dt);
+
+            update_projectiles(game, dt);
+            bool walker_hit = update_walkers(game, old_x, old_y, dt);
+            bool goalie_hit = false;
+            if (game->goalie_placed) {
+                goalie_take_player_shots(&game->goalie, game->shots, PROJECTILE_SLOTS);
+                goalie_update(&game->goalie, game->goalie_shots, GOALIE_MAX_SHOTS,
+                              game->tiles, CHUNK1_COLS, CHUNK1_ROWS, dt);
+                Rectangle lee = { player->x, player->y, PLAYER_WIDTH, PLAYER_HEIGHT };
+                bool shot_hit = goalie_shots_hit_player(game->goalie_shots,
+                                                        GOALIE_MAX_SHOTS, lee);
+                goalie_hit = shot_hit || goalie_touches_player(&game->goalie, lee);
+            }
+            bubbles_collect(game->bubble_centers, &game->bubble_count, player);
+            if (game->towel_placed && !player->has_towel) {
+                player_try_pick_up_towel(player, game->towel_position.x,
+                                         game->towel_position.y);
+            }
+            if (game->toothpaste_placed && !player->has_toothpaste) {
+                projectile_pick_up_toothpaste(player, game->toothpaste_position);
+            }
+            bool hazard_hit = stage1_library_update(player, dt);
+            bool fell = player_fell(player, game->tiles, CHUNK1_COLS, CHUNK1_ROWS);
+            if (player_update_health(player, walker_hit || goalie_hit || hazard_hit, fell,
+                                     game->stage1_spawn.x, game->stage1_spawn.y)) {
+                if (!scores_add(game->elapsed, player->bubbles)) {
+                    TraceLog(LOG_WARNING, "Could not save the final score.");
+                }
+                clear_saved_run();
+                show_menu(game);
+            }
             break;
         }
     }
 }
 
-void game_draw(void) {
+/* Draw world objects that do not have a sprite. */
+static void draw_walkers_and_pickups(const game_t *game) {
+    for (int i = 0; i < game->walker_count; i++) {
+        if (game->walkers[i].alive) {
+            DrawRectangleRec(walker_bounds(&game->walkers[i]), BROWN);
+        }
+    }
+    if (game->towel_placed && !game->player.has_towel) {
+        Vector2 pos = game->towel_position;
+        DrawRectangle((int)pos.x + 4, (int)pos.y + 9, 24, 14, SKYBLUE);
+    }
+    if (game->toothpaste_placed && !game->player.has_toothpaste) {
+        Vector2 pos = game->toothpaste_position;
+        DrawRectangle((int)pos.x + 5, (int)pos.y + 11, 17, 10, LIME);
+        DrawRectangle((int)pos.x + 22, (int)pos.y + 13, 5, 6, WHITE);
+    }
+}
+
+/* Draw the current menu or the existing Stage 1 presentation. */
+void game_draw(const game_t *game) {
     BeginDrawing();
 
-    switch (current_state) {
+    switch (game->current_state) {
         case STATE_MENU:
             ClearBackground(RAYWHITE);
             draw_menu();
@@ -69,15 +280,23 @@ void game_draw(void) {
             ClearBackground((Color){ 235, 226, 210, 255 });
 
             BeginMode2D(stage1_library_get_camera());
-                stage1_library_render(&player);
+                stage1_library_render(&game->player);
+                bubbles_draw(game->bubble_texture, game->bubble_centers, game->bubble_count);
+                draw_walkers_and_pickups(game);
+                for (int i = 0; i < PROJECTILE_SLOTS; i++) {
+                    projectile_draw(&game->shots[i]);
+                }
+                if (game->goalie_placed) {
+                    goalie_draw(&game->goalie, game->goalie_shots, GOALIE_MAX_SHOTS);
+                }
             EndMode2D();
 
             /* HUD strip over the top of the map. */
             DrawRectangle(0, 0, 1280, 56, Fade(BLACK, 0.55f));
             DrawText(TextFormat("Hearts: %d   Lives: %d   Bubbles: %d",
-                                player.hearts, player.lives, player.bubbles),
+                                game->player.hearts, game->player.lives, game->player.bubbles),
                      16, 8, 20, WHITE);
-            DrawText("Arrows/WASD move   Shift run   Space jump   Q stomp   E ladder   Esc menu",
+            DrawText("Arrows/WASD move   Shift run   Space jump   X shoot   Q stomp   E ladder   Esc menu",
                      16, 32, 16, LIGHTGRAY);
             break;
     }
@@ -85,10 +304,16 @@ void game_draw(void) {
     EndDrawing();
 }
 
-bool game_should_exit(void) {
-    return exit_requested;
+/* Tell the window loop if Exit was selected. */
+bool game_should_exit(const game_t *game) {
+    return game->exit_requested;
 }
 
-void game_cleanup(void) {
+/* Release the textures owned by the game and Stage 1. */
+void game_cleanup(game_t *game) {
+    if (game->current_state == STATE_GAMEPLAY) {
+        save_run(game);
+    }
+    UnloadTexture(game->bubble_texture);
     stage1_library_cleanup();
 }
