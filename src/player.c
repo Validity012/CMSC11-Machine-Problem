@@ -102,12 +102,6 @@ static void move_x(player_t *p, const int *tiles, int cols, int rows, float dt)
     }
 }
 
-/*
- * Purpose: Move Lee vertically, then handle landing and bonking his head.
- * Parameters: p (by address, modified), tiles (by address, read only),
- *             cols, rows, dt (by value)
- * Returns: nothing
- */
 static void move_y(player_t *p, const int *tiles, int cols, int rows, float dt)
 {
     p->on_ground = false;

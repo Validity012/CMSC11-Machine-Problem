@@ -101,7 +101,9 @@ void library_pillar_spawn(int col, int row, int fall_dir) {
     }
 }
 
-void library_pillars_update(Rectangle player_hitbox, float dt, int *tiles_out, int map_width, int map_height) {
+void library_pillars_update(player_t *player, float dt, int *tiles_out, int map_width, int map_height) {
+    Rectangle player_hitbox = { player->x, player->y, PLAYER_WIDTH, PLAYER_HEIGHT };
+
     for (int i = 0; i < MAX_LIBRARY_PILLARS; i++) {
         TopplePillar *p = &pillars[i];
         if (!p->active) continue;
@@ -114,47 +116,56 @@ void library_pillars_update(Rectangle player_hitbox, float dt, int *tiles_out, i
             p->collision_set = true;
         }
 
-        // 2. Trigger immediately when Lee touches or lands next to the standing pillar
+        // 2. Trigger when Lee touches the standing pillar (keep upright collision while falling!)
         if (p->state == PILLAR_STANDING) {
             Rectangle trigger_box = {
-                (float)(p->col * TILE_SIZE) - 10.0f,
-                (float)(p->row * TILE_SIZE) - 6.0f,
-                (float)TILE_SIZE + 14.0f,
-                (float)(TILE_SIZE * 3) + 6.0f
+                (float)(p->col * TILE_SIZE) - 8.0f,
+                (float)(p->row * TILE_SIZE) - 4.0f,
+                (float)TILE_SIZE + 16.0f,
+                (float)(TILE_SIZE * 3) + 4.0f
             };
 
             if (CheckCollisionRecs(player_hitbox, trigger_box)) {
                 p->state       = PILLAR_TOPPLING;
-                p->rotation    = 2.0f;    // Immediate visual lean on contact
-                p->angular_vel = 75.0f;   // Slower initial tip speed so Lee can ride/jump off it
+                p->rotation    = 2.0f;
+                p->angular_vel = 55.0f;   // Slow, weighty fall (~1.0 second)
                 p->anim_frame  = 1;
-
-                // Clear upright 1x3 collision immediately so Lee can move forward
-                for (int h = 0; h < 3; h++) {
-                    set_pillar_grid_collision(tiles_out, map_width, map_height, p->col, p->row + h, TILE_EMPTY);
-                }
             }
         }
-        // 3. Slower, readable 90-degree fall to the right (~0.85 seconds total)
+        // 3. Slow 90-degree fall to the right
         else if (p->state == PILLAR_TOPPLING) {
-            p->angular_vel += 90.0f * dt;
+            p->angular_vel += 65.0f * dt;
             p->rotation    += p->angular_vel * dt;
 
-            // Sync 8-frame spritesheet directly to rotation angle
             int frame = (int)((p->rotation / 90.0f) * 7.0f);
             if (frame < 0) frame = 0;
             if (frame > 7) frame = 7;
             p->anim_frame = frame;
 
-            // Enable the 3-tile horizontal bridge collision once it is nearly flat (>= 75°)
+            // Once nearly flat (>= 75°), swap upright collision for the 3-tile horizontal bridge
             if (p->rotation >= 75.0f) {
+                set_pillar_grid_collision(tiles_out, map_width, map_height, p->col, p->row, TILE_EMPTY);
+                set_pillar_grid_collision(tiles_out, map_width, map_height, p->col, p->row + 1, TILE_EMPTY);
+
                 int base_row = p->row + 2;
                 for (int step = 0; step < 3; step++) {
                     int target_col = p->col + step;
-                    if (!p->placed_bridge[step] &&
-                        get_pillar_grid_collision(tiles_out, map_width, map_height, target_col, base_row) == TILE_EMPTY) {
+                    if (!p->placed_bridge[step]) {
                         set_pillar_grid_collision(tiles_out, map_width, map_height, target_col, base_row, TILE_SOLID);
                         p->placed_bridge[step] = true;
+
+                        Rectangle bridge_tile = {
+                            (float)(target_col * TILE_SIZE),
+                            (float)(base_row * TILE_SIZE),
+                            (float)TILE_SIZE,
+                            (float)TILE_SIZE
+                        };
+                        Rectangle updated_lee = { player->x, player->y, PLAYER_WIDTH, PLAYER_HEIGHT };
+                        if (CheckCollisionRecs(updated_lee, bridge_tile)) {
+                            player->y = bridge_tile.y - PLAYER_HEIGHT;
+                            player->vy = 1.0f;
+                            player->on_ground = true;
+                        }
                     }
                 }
             }
@@ -175,18 +186,18 @@ void library_pillars_render(void) {
         : 0.0f;
     float frame_h = (float)tex_pillar_topple.height;
 
-    float pil_w = (float)TILE_SIZE;
+    // Frame has ~20% transparent padding on each side for shake/dust effects,
+    // so widen pil_w slightly so the solid stone body fills the 32px collision tile!
+    float pil_w = (float)TILE_SIZE * 1.45f;
     float pil_h = (float)TILE_SIZE * 3.0f;
 
     for (int i = 0; i < MAX_LIBRARY_PILLARS; i++) {
         TopplePillar *p = &pillars[i];
         if (!p->active) continue;
 
-        // Pivot at the bottom-left corner of the pillar's base tile (col, row + 3).
-        // Upright (0°): covers [col, col+1] x [row, row+3].
-        // Fallen (90° right): covers [col, col+3] x [row+2, row+3] — exact match to the 3 bridge tiles!
-        float pivot_x = (float)(p->col * TILE_SIZE);
-        float pivot_y = (float)((p->row + 3) * TILE_SIZE);
+        // Offset pivot slightly so the stone core aligns with the tile grid both upright and fallen
+        float pivot_x = (float)(p->col * TILE_SIZE) - (pil_w - TILE_SIZE) * 0.5f;
+        float pivot_y = (float)((p->row + 3) * TILE_SIZE) + 7.0f;
 
         Rectangle dst = { pivot_x, pivot_y, pil_w, pil_h };
         Vector2 origin = { 0.0f, pil_h };
