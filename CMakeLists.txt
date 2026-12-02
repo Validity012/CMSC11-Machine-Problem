@@ -39,6 +39,7 @@ set(PROJECT_SOURCES
     src/level.c
     src/level_loader.c
     src/library_hazards.c
+    src/library_pillars.c
     src/library_tiles.c
     src/main.c
     src/menu.c
@@ -46,10 +47,8 @@ set(PROJECT_SOURCES
     src/player.c
     src/player_lee.c
     src/projectile.c
-    src/render.c
     src/save.c
     src/stage1_library.c
-    src/stage1_map.c
 )
 
 add_executable(CMSC11-Machine-Problem ${PROJECT_SOURCES})
