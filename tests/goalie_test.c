@@ -164,7 +164,8 @@ static void test_player_shots_defeat_boss_and_clear_volley(void)
         { .position = { 32.0f, 48.0f }, .remaining = 100.0f }
     };
 
-    goalie_take_player_shots(&boss, player_shots, 4);
+    bool shot_was_active[] = { true, true, true, true, true, true };
+    goalie_take_player_shots(&boss, player_shots, 4, shot_was_active);
     assert(boss.hp == 2 && boss.alive);
     for (int i = 0; i < 3; i++) {
         assert(player_shots[i].remaining == 0.0f);
@@ -172,11 +173,28 @@ static void test_player_shots_defeat_boss_and_clear_volley(void)
     assert(player_shots[3].remaining == 100.0f);
     assert(active_shots(volley, GOALIE_MAX_SHOTS) == 4);
 
-    goalie_take_player_shots(&boss, player_shots, 6);
+    for (int i = 0; i < 6; i++) {
+        shot_was_active[i] = player_shots[i].remaining > 0.0f;
+    }
+    goalie_take_player_shots(&boss, player_shots, 6, shot_was_active);
     assert(boss.hp == 0 && !boss.alive);
     assert(player_shots[4].remaining == 0.0f && player_shots[5].remaining == 0.0f);
     goalie_update(&boss, volley, GOALIE_MAX_SHOTS, tiles, 2, 4, 0.0f);
     assert(active_shots(volley, GOALIE_MAX_SHOTS) == 0);
+}
+
+/* A shot that spent its last step inside the boss still deals damage. */
+static void test_final_step_shot_hits_boss(void)
+{
+    goalie_t boss = { .alive = true, .hp = 2 };
+    projectile_t shot = { .position = { 16.0f, 16.0f }, .remaining = 0.0f };
+    bool was_active[] = { true };
+    goalie_take_player_shots(&boss, &shot, 1, was_active);
+    assert(boss.hp == 1 && boss.alive);
+
+    bool was_inactive[] = { false };
+    goalie_take_player_shots(&boss, &shot, 1, was_inactive);
+    assert(boss.hp == 1);
 }
 
 /* Stage resets empty any active slot, regardless of where its shot is. */
@@ -198,6 +216,7 @@ int main(void)
     test_shots_stop_at_wall_or_edge();
     test_boss_and_shots_hit_player();
     test_player_shots_defeat_boss_and_clear_volley();
+    test_final_step_shot_hits_boss();
     test_clear_shots();
     return 0;
 }
