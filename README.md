@@ -234,16 +234,21 @@ Core Prototype and Final Build overlap from November 23 to 26 so boss and level 
 
 ## Status
 
-As of 18 November 2026, Greybox is in progress with 16 of 35 points closed.
+As of 2 December 2026, the Final Build is playable through Stage 1.
 
 - [x] Proposal submitted
-- [ ] Greybox prototype: main game loop, kinematics, collisions, control mapping, environment blockout
-- [ ] Console launcher and main menu
-- [ ] Level 1 with bubbles, walker enemy, stomp, hearts and lives
-- [ ] Levels 2 and 3 with towel, toothpaste, and soap
-- [ ] Goalie boss and ending scene
-- [ ] Save/continue and high scores
-- [ ] Installer and final report
+- [x] Main game loop, player movement, tile collision, and camera
+- [x] Console launcher and window menu with Continue
+- [ ] Stage 1 content pass: bubbles, walkers, stomp, and towel markers (in progress separately)
+- [x] Goalie boss logic and reachable Stage 1 test arena
+- [ ] Goalie sprite and animations
+- [x] Save, continue, and best-five high scores
+- [ ] Levels 2 and 3 and the ending scene
+- [ ] Final installer built and tested on a clean PC
+- [ ] Music and sound effects
+- [ ] Final report, screenshots, and defense rehearsal
+
+Current limitations: Stage 1 still needs its bubble, walker, and towel markers plus Goalie art. The Goalie arena is a temporary test fixture and will be removed before the final release. Levels 2 and 3, the ending scene, audio, and the clean-PC installer test remain unfinished.
 
 ---
 
