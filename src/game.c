@@ -257,6 +257,7 @@ void game_update(game_t *game) {
             }
             bool hazard_hit = stage1_library_update(player, dt);
             bool fell = player_fell(player, game->tiles, map_w, map_h);
+            int prev_lives = player->lives;
             if (player_update_health(player, walker_hit || goalie_hit || hazard_hit, fell,
                                      game->stage1_spawn.x, game->stage1_spawn.y)) {
                 if (!scores_add(game->elapsed, player->bubbles)) {
@@ -264,6 +265,8 @@ void game_update(game_t *game) {
                 }
                 clear_saved_run();
                 show_menu(game);
+            } else if (player->lives < prev_lives) {
+                stage1_library_reset();
             }
             break;
         }

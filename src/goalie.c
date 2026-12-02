@@ -1,4 +1,5 @@
 #include "goalie.h"
+#include <stddef.h>
 
 #define GOALIE_WIDTH_TILES 2
 #define GOALIE_HEIGHT_TILES 3

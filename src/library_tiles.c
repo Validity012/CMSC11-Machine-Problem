@@ -160,15 +160,12 @@ void tile_draw_exit_door(int col, int row, const level_map_t *map) {
     DrawRectangleLinesEx(dst, 2.0f, DARKGREEN);
 }
 
-// --- THE PUZZLE-PIECE REGISTRY ---
-// Every character in level1.txt maps to its collision and drawing helper here!
 static const TileDef TILE_REGISTRY[] = {
     { '#', TILE_SOLID, 1, tile_draw_floor_auto },
     { 'T', TILE_SOLID, 1, NULL }, // Invisible solid base under large shelf 'B'
     { 'B', TILE_SOLID, 1, tile_draw_large_shelf },
     { 'L', TILE_SOLID, 1, tile_draw_hanging_shelf },
     { 'H', TILE_SOLID, 1, tile_draw_high_shelf },
-    { 'P', TILE_SOLID, 3, tile_draw_pillar }, // 3 tiles tall solid!
     { 'C', TILE_SOLID, 1, tile_draw_collapse_step },
     { 'K', TILE_SOLID, 1, tile_draw_collapse_stomp },
     { 'W', TILE_SOLID, 1, tile_draw_book_pile },
