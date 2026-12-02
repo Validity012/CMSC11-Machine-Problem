@@ -1,56 +1,42 @@
 #include "library_tiles.h"
 #include "stage1_library.h" // For TILE_SIZE, PLAYER_HEIGHT
-#include "stage1_map.h"     // For CHUNK_ROWS, WORLD_COLS, WORLD_ROWS
 
 static Texture2D tex_bg;
 static Texture2D tex_floor;
 static Texture2D tex_hanging_shelf;
 static Texture2D tex_large_shelf;
-static Texture2D tex_fan;
-static Texture2D tex_wind;
 static Texture2D tex_pillar;
-
-static int wind_frame = 0;
-static float wind_timer = 0.0f;
 
 void library_tiles_init(void) {
     tex_bg            = LoadTexture(ASSETS_PATH "sprites/block/bg.png");
     tex_floor         = LoadTexture(ASSETS_PATH "sprites/block/floor.png");
     tex_hanging_shelf = LoadTexture(ASSETS_PATH "sprites/block/hanging shelf.png");
     tex_large_shelf   = LoadTexture(ASSETS_PATH "sprites/block/shelf.png");
-    tex_fan           = LoadTexture(ASSETS_PATH "sprites/block/fan.png");
-    tex_wind          = LoadTexture(ASSETS_PATH "sprites/block/wind_2.png");
     tex_pillar        = LoadTexture(ASSETS_PATH "sprites/block/pillar.png");
 }
 
 void library_tiles_update(float dt) {
-    wind_timer += dt;
-    if (wind_timer >= 0.10f) {
-        wind_timer = 0.0f;
-        wind_frame = (wind_frame + 1) % 4;
-    }
+    (void)dt;
 }
 
-void tile_draw_background(void) {
-    if (tex_bg.id == 0) return;
+void tile_draw_background(const level_map_t *map) {
+    if (tex_bg.id == 0 || map == NULL) return;
 
-    // 2 = two complete 8x8-tile (288x288) window rows from ceiling to floor
-    // 1 = one grand 16x16-tile (576x576) window row from ceiling to floor
+    int chunk_rows = 16;
     int vertical_repeats = 2;
 
-    // Interior height between row 2 (ceiling bottom) and row 18 (floor top) = 16 tiles (576px)
-    float room_h  = (float)((CHUNK_ROWS - 4) * TILE_SIZE);
+    float room_h  = (float)((chunk_rows - 4) * TILE_SIZE);
     float tile_h  = room_h / (float)vertical_repeats;
-    float tile_w  = tile_h; // Keeps 1:1 square aspect ratio
+    float tile_w  = tile_h;
 
-    float world_w = (float)(WORLD_COLS * TILE_SIZE);
-    float world_h = (float)(WORLD_ROWS * TILE_SIZE);
-    float chunk_h = (float)(CHUNK_ROWS * TILE_SIZE);
+    float world_w = (float)(map->width * TILE_SIZE);
+    float world_h = (float)(map->height * TILE_SIZE);
+    float chunk_h = (float)(chunk_rows * TILE_SIZE);
 
     Rectangle src = { 0.0f, 0.0f, (float)tex_bg.width, (float)tex_bg.height };
 
     for (float chunk_y = 0.0f; chunk_y < world_h; chunk_y += chunk_h) {
-        float start_y = chunk_y + (2.0f * TILE_SIZE); // Starts right under the 2-tile ceiling
+        float start_y = chunk_y + (2.0f * TILE_SIZE);
         for (int row = 0; row < vertical_repeats; row++) {
             float y = start_y + row * tile_h;
             for (float x = 0.0f; x < world_w; x += tile_w) {
@@ -61,18 +47,20 @@ void tile_draw_background(void) {
     }
 }
 
-void tile_draw_floor(int col, int row, bool is_top_surface, bool is_bottom_surface) {
-    Rectangle dst = {
-        (float)(col * TILE_SIZE),
-        (float)(row * TILE_SIZE),
-        (float)TILE_SIZE,
-        (float)TILE_SIZE
-    };
+// --- INDIVIDUAL PUZZLE-PIECE HELPERS ---
 
-    if (is_top_surface && tex_floor.id > 0) {
+void tile_draw_floor_auto(int col, int row, const level_map_t *map) {
+    char above = level_map_at(map, col, row - 1);
+    char below = level_map_at(map, col, row + 1);
+    bool is_top    = (above != '#');
+    bool is_bottom = (!is_top && below != '#' && (row % 16) < 4);
+
+    Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE), (float)TILE_SIZE, (float)TILE_SIZE };
+
+    if (is_top && tex_floor.id > 0) {
         Rectangle src = { 0.0f, 0.0f, (float)tex_floor.width, (float)tex_floor.height };
         DrawTexturePro(tex_floor, src, dst, (Vector2){0, 0}, 0.0f, WHITE);
-    } else if (is_bottom_surface && tex_floor.id > 0) {
+    } else if (is_bottom && tex_floor.id > 0) {
         Rectangle src = { 0.0f, 0.0f, (float)tex_floor.width, -(float)tex_floor.height };
         DrawTexturePro(tex_floor, src, dst, (Vector2){0, 0}, 0.0f, WHITE);
     } else {
@@ -80,29 +68,15 @@ void tile_draw_floor(int col, int row, bool is_top_surface, bool is_bottom_surfa
     }
 }
 
-void tile_draw_blocking_box(int col, int row, int cols_wide, int rows_tall, Color fill, Color outline) {
-    Rectangle dst = {
-        (float)(col * TILE_SIZE),
-        (float)(row * TILE_SIZE),
-        (float)(cols_wide * TILE_SIZE),
-        (float)(rows_tall * TILE_SIZE)
-    };
-    DrawRectangleRec(dst, fill);
-    DrawRectangleLinesEx(dst, 1.0f, outline);
-}
-
-void tile_draw_hazard_pit(int col, int row) {
-    Rectangle dst = {
-        (float)(col * TILE_SIZE),
-        (float)(row * TILE_SIZE),
-        (float)TILE_SIZE,
-        (float)TILE_SIZE
-    };
+void tile_draw_hazard_pit(int col, int row, const level_map_t *map) {
+    (void)map;
+    Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE), (float)TILE_SIZE, (float)TILE_SIZE };
     DrawRectangleRec(dst, Fade(RED, 0.8f));
     DrawRectangleLinesEx(dst, 2.0f, MAROON);
 }
 
-void tile_draw_pillar(int col, int row) {
+void tile_draw_pillar(int col, int row, const level_map_t *map) {
+    (void)map;
     float pil_w = (float)TILE_SIZE * 1.15f;
     float pil_h = (float)TILE_SIZE * 3.0f;
     Rectangle dst = {
@@ -119,13 +93,11 @@ void tile_draw_pillar(int col, int row) {
     }
 }
 
-void tile_draw_hanging_shelf(int col, int row) {
-    Rectangle dst = {
-        (float)(col * TILE_SIZE),
-        (float)(row * TILE_SIZE),
-        4.0f * TILE_SIZE,
-        1.0f * TILE_SIZE
-    };
+void tile_draw_hanging_shelf(int col, int row, const level_map_t *map) {
+    // Anchor check: only draw at the leftmost 'L'
+    if (level_map_at(map, col - 1, row) == 'L') return;
+
+    Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE), 4.0f * TILE_SIZE, 1.0f * TILE_SIZE };
     if (tex_hanging_shelf.id > 0) {
         Rectangle src = { 0, 0, (float)tex_hanging_shelf.width, (float)tex_hanging_shelf.height };
         DrawTexturePro(tex_hanging_shelf, src, dst, (Vector2){0, 0}, 0.0f, WHITE);
@@ -134,13 +106,11 @@ void tile_draw_hanging_shelf(int col, int row) {
     }
 }
 
-void tile_draw_large_shelf(int col, int row) {
-    Rectangle dst = {
-        (float)(col * TILE_SIZE),
-        (float)(row * TILE_SIZE),
-        6.0f * TILE_SIZE,
-        3.0f * TILE_SIZE
-    };
+void tile_draw_large_shelf(int col, int row, const level_map_t *map) {
+    // Anchor check: only draw at the leftmost 'B'
+    if (level_map_at(map, col - 1, row) == 'B') return;
+
+    Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE), 6.0f * TILE_SIZE, 3.0f * TILE_SIZE };
     if (tex_large_shelf.id > 0) {
         Rectangle src = { 0, 0, (float)tex_large_shelf.width, (float)tex_large_shelf.height };
         DrawTexturePro(tex_large_shelf, src, dst, (Vector2){0, 0}, 0.0f, WHITE);
@@ -149,27 +119,72 @@ void tile_draw_large_shelf(int col, int row) {
     }
 }
 
-void tile_draw_fan_with_wind(Vector2 fan_pos) {
-    float fan_h = (float)PLAYER_HEIGHT;
-    float fan_w = (float)TILE_SIZE * 1.25f;
+void tile_draw_high_shelf(int col, int row, const level_map_t *map) {
+    (void)map;
+    Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE), (float)TILE_SIZE, (float)TILE_SIZE };
+    DrawRectangleRec(dst, (Color){ 110, 70, 35, 255 });
+    DrawRectangleLinesEx(dst, 1.0f, BLACK);
+}
 
-    if (tex_fan.id > 0) {
-        Rectangle fan_src = { 0, 0, (float)tex_fan.width, (float)tex_fan.height };
-        Rectangle fan_dst = { fan_pos.x, fan_pos.y, fan_w, fan_h };
-        DrawTexturePro(tex_fan, fan_src, fan_dst, (Vector2){0, 0}, 0.0f, WHITE);
-    }
+void tile_draw_collapse_step(int col, int row, const level_map_t *map) {
+    (void)map;
+    Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE), (float)TILE_SIZE, (float)TILE_SIZE };
+    DrawRectangleRec(dst, GOLD);
+    DrawRectangleLinesEx(dst, 1.0f, ORANGE);
+}
 
-    if (tex_wind.id > 0) {
-        float wf = (float)tex_wind.width / 4.0f;
-        Rectangle wind_src = { wind_frame * wf, 0.0f, wf, (float)tex_wind.height };
-        Rectangle wind_dst = {
-            fan_pos.x + fan_w,
-            fan_pos.y + (fan_h - TILE_SIZE) * 0.5f,
-            TILE_SIZE * 2.5f,
-            (float)TILE_SIZE
-        };
-        DrawTexturePro(tex_wind, wind_src, wind_dst, (Vector2){0, 0}, 0.0f, WHITE);
+void tile_draw_collapse_stomp(int col, int row, const level_map_t *map) {
+    (void)map;
+    Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE), (float)TILE_SIZE, (float)TILE_SIZE };
+    DrawRectangleRec(dst, PURPLE);
+    DrawRectangleLinesEx(dst, 1.0f, DARKPURPLE);
+}
+
+void tile_draw_water(int col, int row, const level_map_t *map) {
+    (void)map;
+    Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE) + TILE_SIZE * 0.3f, (float)TILE_SIZE, (float)TILE_SIZE * 0.7f };
+    DrawRectangleRec(dst, Fade(SKYBLUE, 0.75f));
+}
+
+void tile_draw_book_pile(int col, int row, const level_map_t *map) {
+    (void)map;
+    Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE), (float)TILE_SIZE, (float)TILE_SIZE };
+    DrawRectangleRec(dst, DARKGREEN);
+    DrawRectangleLinesEx(dst, 1.0f, LIME);
+}
+
+void tile_draw_exit_door(int col, int row, const level_map_t *map) {
+    (void)map;
+    Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE) - TILE_SIZE, (float)TILE_SIZE, (float)TILE_SIZE * 2.0f };
+    DrawRectangleRec(dst, GREEN);
+    DrawRectangleLinesEx(dst, 2.0f, DARKGREEN);
+}
+
+// --- THE PUZZLE-PIECE REGISTRY ---
+// Every character in level1.txt maps to its collision and drawing helper here!
+static const TileDef TILE_REGISTRY[] = {
+    { '#', TILE_SOLID, 1, tile_draw_floor_auto },
+    { 'T', TILE_SOLID, 1, NULL }, // Invisible solid base under large shelf 'B'
+    { 'B', TILE_SOLID, 1, tile_draw_large_shelf },
+    { 'L', TILE_SOLID, 1, tile_draw_hanging_shelf },
+    { 'H', TILE_SOLID, 1, tile_draw_high_shelf },
+    { 'P', TILE_SOLID, 3, tile_draw_pillar }, // 3 tiles tall solid!
+    { 'C', TILE_SOLID, 1, tile_draw_collapse_step },
+    { 'K', TILE_SOLID, 1, tile_draw_collapse_stomp },
+    { 'W', TILE_SOLID, 1, tile_draw_book_pile },
+    { '^', TILE_PIT,   1, tile_draw_hazard_pit },
+    { '~', TILE_EMPTY, 1, tile_draw_water },
+    { 'E', TILE_EMPTY, 1, tile_draw_exit_door },
+};
+
+const TileDef *library_tiles_get_def(char symbol) {
+    int count = (int)(sizeof(TILE_REGISTRY) / sizeof(TILE_REGISTRY[0]));
+    for (int i = 0; i < count; i++) {
+        if (TILE_REGISTRY[i].symbol == symbol) {
+            return &TILE_REGISTRY[i];
+        }
     }
+    return NULL;
 }
 
 void library_tiles_cleanup(void) {
@@ -177,7 +192,5 @@ void library_tiles_cleanup(void) {
     UnloadTexture(tex_floor);
     UnloadTexture(tex_hanging_shelf);
     UnloadTexture(tex_large_shelf);
-    UnloadTexture(tex_fan);
-    UnloadTexture(tex_wind);
     UnloadTexture(tex_pillar);
 }
