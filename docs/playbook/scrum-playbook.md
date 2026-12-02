@@ -1,6 +1,6 @@
 # Lee Go! Scrum Playbook
 
-A beginner's guide to how the team will run Scrum on Taiga from November 12 until the Final Build sprint ends on December 3, 2026.
+A beginner's guide to how the team will run Scrum on Taiga from November 12 until the Final Build sprint ends on December 10, 2026.
 
 ## 1. Scrum in five minutes
 
@@ -35,13 +35,13 @@ The Scrum Master does not boss anyone. The job is to keep the process working. R
 
 ## 3. Sprint plan
 
-The team runs three sprints that end on December 3. Each has one goal, and Core Prototype and Final Build overlap from Nov 23 to Nov 26. The closed "Planning & Proposal" sprint (Nov 8 to 10) counts as Sprint 0.
+The team runs three sprints that end on December 10. Each has one goal, and Core Prototype and Final Build overlap from Nov 23 to Nov 26. The closed "Planning & Proposal" sprint (Nov 8 to 10) counts as Sprint 0.
 
 | Sprint | Dates | Sprint goal | What we demo at the review |
 | --- | --- | --- | --- |
 | 1: Greybox | Nov 12 to Nov 20 | Lee runs and jumps on a blockout level with tile collision. | The build opens and Lee moves, jumps, and collides with tiles. |
 | 2: Core prototype | Nov 21 to Nov 26 | A player can start from the launcher, open the main menu, and play Level 1 with bubbles, a walker enemy, hearts, and lives. | The Core Prototype (Deliverable 2), sprint ends Nov 26. |
-| 3: Final build | Nov 23 to Dec 3 | The full game runs from the installer to the ending: three levels, the Goalie boss, save and scores, and the final report. | A full run and the defense rehearsal, before the final defense. |
+| 3: Final build | Nov 23 to Dec 10 | The full game runs from the installer to the ending: three levels, the Goalie boss, save and scores, and the final report. | A full run and the defense rehearsal, before the final defense. |
 
 A sprint goal is a promise about what works, not a list of tasks. If a sprint ends and the goal is not met, say so at the review and move the unfinished stories to the next sprint.
 
@@ -49,7 +49,7 @@ A sprint goal is a promise about what works, not a list of tasks. If a sprint en
 
 Do these steps once, in order, so the board matches the plan. Menu names can differ slightly by Taiga version.
 
-1. **Fix the sprints.** The board already has the three sprints: Greybox (Nov 12 to 20), Core Prototype (Nov 21 to 26), and Final Build (Nov 23 to Dec 3). Epics are the workstreams, so the old UI/UX, Art Assets, and Project Management sprints are no longer used.
+1. **Fix the sprints.** The board already has the three sprints: Greybox (Nov 12 to 20), Core Prototype (Nov 21 to 26), and Final Build (Nov 23 to Dec 10). Epics are the workstreams, so the old UI/UX, Art Assets, and Project Management sprints are no longer used.
 2. **Create epics.** An epic is a group of related stories, not a time box. Turn on Epics in Admin if you do not see them. Create these six: Engine, Gameplay, UI/UX, Art and Audio, Delivery, and Project Management.
 3. **Add the user stories.** Create the stories from section 5 on the Backlog page. Set the points, link each story to its epic, and drag it into its sprint.
 4. **Write a "Done when" line.** Put one sentence in each story's description saying how you will know it works, such as "Done when Lee lands on a tile and cannot fall through it."
@@ -169,6 +169,8 @@ A story is Done only when all of these are true:
 3. Open a pull request and move the card to Ready for Test.
 4. A second member reviews it. Merge only after the review passes.
 5. The Scrum Master moves the card to Done (stories) or Closed (tasks) when the Definition of Done is met.
+
+Because the GitHub webhook moves cards from commit tags, do not push another status-tagged commit to a story that is already Done. Use a plain message for follow-up fixes; otherwise Taiga reopens the story and the burn-down loses the points.
 
 ### Working agreements
 
