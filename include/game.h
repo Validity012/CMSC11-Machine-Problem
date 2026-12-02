@@ -4,7 +4,7 @@
 #include "enemy.h"
 #include "goalie.h"
 #include "projectile.h"
-#include "stage1_map.h"
+#include "level_loader.h"
 
 typedef enum {
     STATE_MENU,
@@ -18,7 +18,7 @@ typedef enum {
 typedef struct {
     GameState current_state;
     bool exit_requested;
-    int tiles[WORLD_ROWS * WORLD_COLS];
+    int tiles[LEVEL_MAX_ROWS * LEVEL_MAX_COLUMNS];
     Vector2 stage1_spawn;
     player_t player;
     int level; /* Saved level number; only Stage 1 is playable. */
@@ -26,7 +26,7 @@ typedef struct {
     float save_error_timer;
     walker_t walkers[STAGE1_MAX_WALKERS];
     int walker_count;
-    Vector2 bubble_centers[WORLD_ROWS * WORLD_COLS];
+    Vector2 bubble_centers[LEVEL_MAX_ROWS * LEVEL_MAX_COLUMNS];
     int bubble_count;
     Texture2D bubble_texture;
     Vector2 towel_position;

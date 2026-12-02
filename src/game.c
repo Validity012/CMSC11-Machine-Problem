@@ -11,6 +11,9 @@
 
 /* Stage markers: M walker, o bubble, U towel, p toothpaste, G goalie. */
 static void spawn_stage_objects(game_t *game) {
+    int map_w = stage1_library_get_width();
+    int map_h = stage1_library_get_height();
+
     game->walker_count = 0;
     game->bubble_count = 0;
     game->towel_placed = false;
@@ -21,25 +24,25 @@ static void spawn_stage_objects(game_t *game) {
         game->shots[i].remaining = 0.0f;
     }
     bool found_goalie_marker = false;
-    for (int row = 0; row < CHUNK1_ROWS; row++) {
-        for (int col = 0; col < CHUNK1_COLS; col++) {
+    for (int row = 0; row < map_h; row++) {
+        for (int col = 0; col < map_w; col++) {
             char tile = stage1_library_get_char(col, row);
-            if (tile == 'o' && game->tiles[row * CHUNK1_COLS + col] != TILE_SOLID) {
+            if (tile == 'o' && game->tiles[row * map_w + col] != TILE_SOLID) {
                 game->bubble_centers[game->bubble_count++] = (Vector2){
                     (col + 0.5f) * TILE_SIZE, (row + 0.5f) * TILE_SIZE
                 };
             } else if (tile == 'M' && game->walker_count < STAGE1_MAX_WALKERS &&
                        walker_spawn(&game->walkers[game->walker_count], game->tiles,
-                                    CHUNK1_COLS, CHUNK1_ROWS, col, row)) {
+                                    map_w, map_h, col, row)) {
                 game->walker_count++;
             } else if (tile == 'U' && !game->towel_placed &&
-                       game->tiles[row * CHUNK1_COLS + col] != TILE_SOLID) {
+                       game->tiles[row * map_w + col] != TILE_SOLID) {
                 game->towel_position = (Vector2){
                     (float)(col * TILE_SIZE), (float)(row * TILE_SIZE)
                 };
                 game->towel_placed = true;
             } else if (tile == 'p' && !game->toothpaste_placed &&
-                       game->tiles[row * CHUNK1_COLS + col] != TILE_SOLID) {
+                       game->tiles[row * map_w + col] != TILE_SOLID) {
                 game->toothpaste_position = (Vector2){
                     (float)(col * TILE_SIZE), (float)(row * TILE_SIZE)
                 };
@@ -47,12 +50,12 @@ static void spawn_stage_objects(game_t *game) {
             } else if (tile == 'G' && !found_goalie_marker) {
                 found_goalie_marker = true;
                 int bottom_row = row;
-                while (bottom_row + 1 < CHUNK1_ROWS &&
+                while (bottom_row + 1 < map_h &&
                        stage1_library_get_char(col, bottom_row + 1) == 'G') {
                     bottom_row++;
                 }
                 game->goalie_placed = goalie_spawn(&game->goalie, game->tiles,
-                                                   CHUNK1_COLS, CHUNK1_ROWS,
+                                                   map_w, map_h,
                                                    col, bottom_row);
             }
         }
@@ -61,11 +64,13 @@ static void spawn_stage_objects(game_t *game) {
 
 /* Advance existing shots and start a new one after the player's cooldown. */
 static void update_projectiles(game_t *game, float dt) {
+    int map_w = stage1_library_get_width();
+    int map_h = stage1_library_get_height();
     projectile_t *free_slot = NULL;
 
     for (int i = 0; i < PROJECTILE_SLOTS; i++) {
         projectile_t *shot = &game->shots[i];
-        projectile_update(shot, game->tiles, CHUNK1_COLS, CHUNK1_ROWS,
+        projectile_update(shot, game->tiles, map_w, map_h,
                           game->walkers, game->walker_count, dt);
         if (shot->remaining == 0.0f && free_slot == NULL) {
             free_slot = shot;
@@ -215,12 +220,15 @@ void game_update(game_t *game) {
             }
             game->elapsed += dt;
 
+            int map_w = stage1_library_get_width();
+            int map_h = stage1_library_get_height();
+
             player_t *player = &game->player;
             float old_x = player->x;
             float old_y = player->y;
             player_input_t input;
             player_read_input(&input);
-            player_update(player, &input, game->tiles, CHUNK1_COLS, CHUNK1_ROWS, dt);
+            player_update(player, &input, game->tiles, map_w, map_h, dt);
 
             bool shot_was_active[PROJECTILE_SLOTS];
             for (int i = 0; i < PROJECTILE_SLOTS; i++) {
@@ -233,7 +241,7 @@ void game_update(game_t *game) {
                 goalie_take_player_shots(&game->goalie, game->shots, PROJECTILE_SLOTS,
                                          shot_was_active);
                 goalie_update(&game->goalie, game->goalie_shots, GOALIE_MAX_SHOTS,
-                              game->tiles, CHUNK1_COLS, CHUNK1_ROWS, dt);
+                              game->tiles, map_w, map_h, dt);
                 Rectangle lee = { player->x, player->y, PLAYER_WIDTH, PLAYER_HEIGHT };
                 bool shot_hit = goalie_shots_hit_player(game->goalie_shots,
                                                         GOALIE_MAX_SHOTS, lee);
@@ -248,7 +256,7 @@ void game_update(game_t *game) {
                 projectile_pick_up_toothpaste(player, game->toothpaste_position);
             }
             bool hazard_hit = stage1_library_update(player, dt);
-            bool fell = player_fell(player, game->tiles, CHUNK1_COLS, CHUNK1_ROWS);
+            bool fell = player_fell(player, game->tiles, map_w, map_h);
             if (player_update_health(player, walker_hit || goalie_hit || hazard_hit, fell,
                                      game->stage1_spawn.x, game->stage1_spawn.y)) {
                 if (!scores_add(game->elapsed, player->bubbles)) {

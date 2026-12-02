@@ -1,44 +1,69 @@
 #include "stage1_library.h"
-#include "stage1_map.h"
+#include "level_loader.h"
 #include "library_tiles.h"
 #include "library_hazards.h"
 #include "player_lee.h"
 #include <math.h>
+#include <stddef.h>
 
+static level_map_t current_map;
 static Camera2D camera = { 0 };
-static Vector2 fan_pos = { 4.0f * TILE_SIZE, 12.0f * TILE_SIZE };
+static Vector2 first_fan_pos = { 4.0f * TILE_SIZE, 12.0f * TILE_SIZE };
 
 void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
     library_tiles_init();
     library_hazards_init();
     player_lee_init();
 
-    *spawn_out = (Vector2){ 2.0f * TILE_SIZE, 13.0f * TILE_SIZE };
+    // Setup camera FIRST so zoom is never 0.0f
+    float screen_w = 1280.0f;
+    float screen_h = 720.0f;
+    float chunk_h  = 16.0f * TILE_SIZE;
 
-    // Clear array first so multi-tile pillars don't get overwritten
-    for (int i = 0; i < WORLD_ROWS * WORLD_COLS; i++) {
+    camera.zoom     = screen_h / chunk_h;
+    camera.offset   = (Vector2){ screen_w * 0.5f, screen_h * 0.5f };
+    camera.target   = *spawn_out;
+    camera.rotation = 0.0f;
+
+    // Try standard level_path first, then fall back to the repo's levels/ folder
+    if (!level_map_load(&current_map, 1) &&
+        !level_map_load_file(&current_map, "C:/Users/Admin/Desktop/Lee/CMSC11-Machine-Problem/levels/level1.txt")) {
+        TraceLog(LOG_ERROR, "STAGE 1: Failed to load level1.txt");
+        return;
+    }
+
+    *spawn_out = (Vector2){
+        (float)(current_map.spawn_column * TILE_SIZE),
+        (float)((current_map.spawn_row + 1) * TILE_SIZE - PLAYER_HEIGHT)
+    };
+    camera.target = *spawn_out;
+
+    // Clear collision array first
+    int total_tiles = current_map.width * current_map.height;
+    for (int i = 0; i < total_tiles; i++) {
         tiles_out[i] = TILE_EMPTY;
     }
 
-    for (int r = 0; r < WORLD_ROWS; r++) {
-        for (int c = 0; c < WORLD_COLS; c++) {
-            char ch = stage1_library_get_char(c, r);
-            int idx = r * WORLD_COLS + c;
+    // Build collisions & spawn entities from level1.txt
+    for (int r = 0; r < current_map.height; r++) {
+        for (int c = 0; c < current_map.width; c++) {
+            char ch = level_map_at(&current_map, c, r);
 
-            if (ch == '#' || ch == 'T' || ch == 'B' || ch == 'L') {
-                tiles_out[idx] = TILE_SOLID;
-            } else if (ch == '^') {
-                tiles_out[idx] = TILE_PIT;
-            } else if (ch == 'P') {
-                // Static 3-tile tall solid pillar block
-                for (int pr = r; pr < r + 3 && pr < WORLD_ROWS; pr++) {
-                    tiles_out[pr * WORLD_COLS + c] = TILE_SOLID;
+            // 1. Check puzzle-piece registry for static/interactive tiles
+            const TileDef *def = library_tiles_get_def(ch);
+            if (def != NULL && def->collision != TILE_EMPTY) {
+                for (int h = 0; h < def->height_tiles; h++) {
+                    if (r + h < current_map.height) {
+                        tiles_out[(r + h) * current_map.width + c] = def->collision;
+                    }
                 }
-            } else if (ch == 'S') {
-                spawn_out->x = (float)(c * TILE_SIZE);
-                spawn_out->y = (float)((r + 1) * TILE_SIZE - PLAYER_HEIGHT);
-            } else if (ch == 'F') {
-                fan_pos = (Vector2){ (float)(c * TILE_SIZE), (float)(r * TILE_SIZE) };
+                continue;
+            }
+
+            // 2. Spawn dynamic hazards & props
+            if (ch == 'F') {
+                first_fan_pos = (Vector2){ (float)(c * TILE_SIZE), (float)(r * TILE_SIZE) };
+                hazard_spawn_fan(c, r);
             } else if (ch == 'D') {
                 hazard_spawn_book(c, r, (c % 4) * 0.35f);
             } else if (ch == 'O') {
@@ -48,31 +73,21 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
             }
         }
     }
-
-    float screen_w = 1280.0f;
-    float screen_h = 720.0f;
-    float chunk_h = (float)(CHUNK_ROWS * TILE_SIZE);
-
-    camera.zoom = screen_h / chunk_h;
-    camera.offset = (Vector2){ screen_w * 0.35f, screen_h * 0.5f };
-    camera.target = *spawn_out;
-    camera.rotation = 0.0f;
 }
 
-/* Move the hazards and camera, then report whether Lee can take a hit. */
 bool stage1_library_update(const player_t *p, float dt) {
     library_tiles_update(dt);
     library_hazards_update((Vector2){ p->x, p->y }, dt);
     player_lee_update(p, dt);
 
-    // Smooth camera follow clamped to map bounds (accounting for zoom)
+    // Smooth camera follow clamped to map bounds
     camera.target.x += (p->x - camera.target.x) * 8.0f * dt;
     camera.target.y += (p->y - camera.target.y) * 6.0f * dt;
 
     float half_view_w = (1280.0f * 0.5f) / camera.zoom;
     float half_view_h = (720.0f * 0.5f) / camera.zoom;
-    float map_w = (float)(WORLD_COLS * TILE_SIZE);
-    float map_h = (float)(WORLD_ROWS * TILE_SIZE);
+    float map_w       = (float)(current_map.width * TILE_SIZE);
+    float map_h       = (float)(current_map.height * TILE_SIZE);
 
     camera.offset = (Vector2){ 1280.0f * 0.5f, 720.0f * 0.5f };
 
@@ -96,39 +111,36 @@ bool stage1_library_update(const player_t *p, float dt) {
 
 void stage1_library_render(const player_t *p) {
     // 0. Draw Repeating Library Wall Background
-    tile_draw_background();
+    tile_draw_background(&current_map);
 
-    // 1. Draw Map Blocking, Pillars & Shelves
-    for (int r = 0; r < WORLD_ROWS; r++) {
-        for (int c = 0; c < WORLD_COLS; c++) {
-            char ch = stage1_library_get_char(c, r);
+    // 1. Only draw tiles currently visible inside the camera (with margin for wide shelves)
+    Vector2 top_left     = GetScreenToWorld2D((Vector2){ 0.0f, 0.0f }, camera);
+    Vector2 bottom_right = GetScreenToWorld2D((Vector2){ 1280.0f, 720.0f }, camera);
 
-            if (ch == '#') {
-                char above = stage1_library_get_char(c, r - 1);
-                char below = stage1_library_get_char(c, r + 1);
-                bool is_top_surface    = (above != '#');
-                // Only render upside-down floor texture on chunk ceilings, not bottom borders
-                bool is_bottom_surface = (!is_top_surface && below != '#' && (r % CHUNK_ROWS) < 4);
-                tile_draw_floor(c, r, is_top_surface, is_bottom_surface);
-            } else if (ch == '^') {
-                tile_draw_hazard_pit(c, r);
-            } else if (ch == 'P') {
-                tile_draw_pillar(c, r);
-            } else if (ch == 'L' && stage1_library_get_char(c - 1, r) != 'L') {
-                tile_draw_hanging_shelf(c, r);
-            } else if (ch == 'B' && stage1_library_get_char(c - 1, r) != 'B') {
-                tile_draw_large_shelf(c, r);
+    int start_col = (int)(top_left.x / TILE_SIZE) - 6;
+    int end_col   = (int)(bottom_right.x / TILE_SIZE) + 2;
+    int start_row = (int)(top_left.y / TILE_SIZE) - 4;
+    int end_row   = (int)(bottom_right.y / TILE_SIZE) + 2;
+
+    if (start_col < 0) start_col = 0;
+    if (start_row < 0) start_row = 0;
+    if (end_col >= current_map.width)  end_col = current_map.width - 1;
+    if (end_row >= current_map.height) end_row = current_map.height - 1;
+
+    for (int r = start_row; r <= end_row; r++) {
+        for (int c = start_col; c <= end_col; c++) {
+            char ch = level_map_at(&current_map, c, r);
+            const TileDef *def = library_tiles_get_def(ch);
+            if (def != NULL && def->draw != NULL) {
+                def->draw(c, r, &current_map);
             }
         }
     }
 
-    // 2. Draw Fan & Wind
-    tile_draw_fan_with_wind(fan_pos);
-
-    // 3. Draw Dynamic Hazards
+    // 2. Draw Dynamic Hazards & Fans
     library_hazards_render();
 
-    // 4. Draw Player
+    // 3. Draw Player
     player_lee_render(p);
 }
 
@@ -139,7 +151,7 @@ void stage1_library_cleanup(void) {
 }
 
 char stage1_library_get_char(int col, int row) {
-    return stage1_map_get_char(col, row);
+    return level_map_at(&current_map, col, row);
 }
 
 Camera2D stage1_library_get_camera(void) {
@@ -147,5 +159,13 @@ Camera2D stage1_library_get_camera(void) {
 }
 
 Vector2 stage1_library_get_fan_pos(void) {
-    return fan_pos;
+    return first_fan_pos;
+}
+
+int stage1_library_get_width(void) {
+    return current_map.width > 0 ? current_map.width : 128;
+}
+
+int stage1_library_get_height(void) {
+    return current_map.height > 0 ? current_map.height : 32;
 }
