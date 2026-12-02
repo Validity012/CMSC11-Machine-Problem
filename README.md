@@ -220,13 +220,13 @@ A card is done only when all of these are true:
 
 ## Timeline
 
-Three sprints, ending 3 December 2026. Each one ends with a build that runs.
+Three sprints, ending 10 December 2026. Each one ends with a build that runs.
 
 | Sprint | Dates | Points | Focus |
 | --- | --- | --- | --- |
 | Greybox | Nov 12 to Nov 20 | 35 | raylib spike, game loop, player movement, tile collision, blockout, first art |
 | Core Prototype | Nov 21 to Nov 26 | 26 | Console launcher, menus and HUD, Level 1 with bubbles and stomp, hearts and lives, installer clean-PC test |
-| Final Build | Nov 23 to Dec 3 | 30 | Levels 2 and 3, glide and projectile, Goalie boss, ending scene and music, save and high scores, final installer, final report, defense practice |
+| Final Build | Nov 23 to Dec 10 | 30 | Levels 2 and 3, glide and projectile, Goalie boss, ending scene and music, save and high scores, final installer, final report, defense practice |
 
 Core Prototype and Final Build overlap from November 23 to 26 so boss and level work starts before the prototype demo. The defense rehearsal sits inside Final Build, and the defense date comes from the course schedule.
 

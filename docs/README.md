@@ -10,6 +10,8 @@ The submitted record for the Lee Go! machine problem. The living version of most
 | Status report 01, 18 November | - | [reports/2026-11-18-status-report.pdf](reports/2026-11-18-status-report.pdf) | Chrivin |
 | Status report 02, 2 December | - | [reports/2026-12-02-status-report.pdf](reports/2026-12-02-status-report.pdf) | Chrivin |
 
+Status report 02 is the 2 December snapshot. The Final Build deadline was later extended to 10 December 2026 and is reflected in the root README timeline.
+
 ## Layout
 
 ```
