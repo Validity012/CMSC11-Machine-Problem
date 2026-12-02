@@ -93,10 +93,18 @@ static bool parse_time(const char *text, char **end, float *value)
     return true;
 }
 
+static bool replace_file(const char *temp_path, const char *path);
+
 /* Write all eight save fields using enough digits to round-trip a float. */
 bool save_write_file(const char *path, const save_data_t *data)
 {
-    FILE *file = fopen(path, "wb");
+    char temp_path[PATH_SIZE + sizeof ".tmp"];
+    const int length = snprintf(temp_path, sizeof temp_path, "%s.tmp", path);
+    if (length < 0 || length >= (int)sizeof temp_path) {
+        return false;
+    }
+
+    FILE *file = fopen(temp_path, "wb");
     if (file == NULL) {
         return false;
     }
@@ -105,7 +113,11 @@ bool save_write_file(const char *path, const save_data_t *data)
         "towel=%d\ntoothpaste=%d\nsoap=%d\n",
         data->level, data->hearts, data->lives, data->bubbles, data->elapsed,
         data->has_towel, data->has_toothpaste, data->has_soap) >= 0;
-    return fclose(file) == 0 && written;
+    if (fclose(file) != 0 || !written || !replace_file(temp_path, path)) {
+        remove(temp_path);
+        return false;
+    }
+    return true;
 }
 
 /* Parse and clamp one field, rejecting unknown and duplicate keys. */
@@ -175,7 +187,8 @@ bool save_read_file(const char *path, save_data_t *data)
         }
     }
     const unsigned int all_fields = (1u << FIELD_COUNT) - 1u;
-    const bool valid = result == LINE_END && !ferror(file) && seen == all_fields;
+    const bool valid = result == LINE_END && !ferror(file) && seen == all_fields &&
+                       saved.lives > 0;
     if (fclose(file) != 0 || !valid) {
         return false;
     }
