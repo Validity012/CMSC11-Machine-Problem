@@ -131,7 +131,7 @@ static void prepare_run(game_t *game, const save_data_t *saved) {
 }
 
 /* Save the run's progress, not its position or the enemies' state. */
-static void save_run(const game_t *game) {
+static bool save_run(const game_t *game) {
     const player_t *player = &game->player;
     const save_data_t saved = {
         .level = 1,
@@ -145,12 +145,15 @@ static void save_run(const game_t *game) {
     };
     if (!save_write(&saved)) {
         TraceLog(LOG_WARNING, "Could not save the current run.");
+        return false;
     }
+    return true;
 }
 
 /* Load Stage 1 and either resume the launcher save or open the menu. */
 void game_init(game_t *game, bool continue_saved) {
     game->exit_requested = false;
+    game->save_error_timer = 0.0f;
     game->bubble_texture = LoadTexture(asset_path("sprites/collectible/bubble.png"));
     stage1_library_init(game->tiles, &game->stage1_spawn);
 
@@ -195,9 +198,15 @@ void game_update(game_t *game) {
         case STATE_GAMEPLAY: {
             float dt = GetFrameTime();
 
+            if (game->save_error_timer > 0.0f) {
+                game->save_error_timer -= dt;
+            }
             if (IsKeyPressed(KEY_ESCAPE)) {
-                save_run(game);
-                show_menu(game);
+                if (save_run(game)) {
+                    show_menu(game);
+                } else {
+                    game->save_error_timer = 2.5f;
+                }
                 break;
             }
 
@@ -298,6 +307,9 @@ void game_draw(const game_t *game) {
                      16, 8, 20, WHITE);
             DrawText("Arrows/WASD move   Shift run   Space jump   X shoot   Q stomp   E ladder   Esc menu",
                      16, 32, 16, LIGHTGRAY);
+            if (game->save_error_timer > 0.0f) {
+                DrawText("Save failed - staying in game", 16, 60, 16, RED);
+            }
             break;
     }
 

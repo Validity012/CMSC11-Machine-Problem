@@ -23,6 +23,7 @@ typedef struct {
     player_t player;
     int level; /* Saved level number; only Stage 1 is playable. */
     float elapsed;
+    float save_error_timer;
     walker_t walkers[STAGE1_MAX_WALKERS];
     int walker_count;
     Vector2 bubble_centers[WORLD_ROWS * WORLD_COLS];

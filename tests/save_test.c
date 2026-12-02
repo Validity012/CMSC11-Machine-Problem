@@ -86,9 +86,9 @@ static void test_corrupt_save(void)
 static void test_clamped_save(void)
 {
     save_data_t loaded;
-    const save_data_t expected = { 1, 3, 0, 0, 0.0f, false, true, false };
+    const save_data_t expected = { 1, 3, 2, 0, 0.0f, false, true, false };
     write_fixture(SAVE_TEST_PATH,
-                  "hearts=9\r\nlevel=0\r\nlives=-2\r\nbubbles=-7\r\n"
+                  "hearts=9\r\nlevel=0\r\nlives=2\r\nbubbles=-7\r\n"
                   "elapsed=-0.75\r\ntowel=0\r\ntoothpaste=1\r\nsoap=0");
     assert(save_read_file(SAVE_TEST_PATH, &loaded));
     assert_save_matches(&loaded, &expected);
@@ -97,6 +97,19 @@ static void test_clamped_save(void)
                   "elapsed=1\ntowel=0\ntoothpaste=0\nsoap=0\n");
     assert(save_read_file(SAVE_TEST_PATH, &loaded));
     assert(loaded.hearts == 0);
+    assert(remove(SAVE_TEST_PATH) == 0);
+}
+
+/* A terminal checkpoint cannot be resumed and must not overwrite the caller. */
+static void test_zero_lives_rejected(void)
+{
+    const save_data_t original = { 2, 2, 2, 10, 4.0f, true, false, false };
+    save_data_t loaded = original;
+    write_fixture(SAVE_TEST_PATH,
+                  "level=2\nhearts=2\nlives=0\nbubbles=10\n"
+                  "elapsed=4\ntowel=1\ntoothpaste=0\nsoap=0\n");
+    assert(!save_read_file(SAVE_TEST_PATH, &loaded));
+    assert_save_matches(&loaded, &original);
     assert(remove(SAVE_TEST_PATH) == 0);
 }
 
@@ -197,6 +210,7 @@ int main(void)
     test_save_round_trip();
     test_corrupt_save();
     test_clamped_save();
+    test_zero_lives_rejected();
     test_score_order();
     test_score_trimming();
     test_malformed_scores();
