@@ -68,6 +68,8 @@ If the card does not move, check these four things:
 
 The link goes one way only. A commit can change Taiga, but moving a card in Taiga does not change GitHub.
 
+Once a story is Done, do not push another status-tagged commit to it. The webhook will move it back to Ready for test; use a plain commit message for follow-up fixes.
+
 ## Sprints and meetings
 
 We have three sprints, and each one ends with a build that runs. Check Taiga for the live dates and points.
@@ -76,7 +78,7 @@ We have three sprints, and each one ends with a build that runs. Check Taiga for
 | --- | --- | --- | --- |
 | Greybox | Nov 12 to Nov 20 | Lee runs and jumps on a blockout level with tile collision | 35 |
 | Core Prototype | Nov 21 to Nov 26 | Start from the launcher, open the menu, and play Level 1 with bubbles, a walker enemy, hearts, and lives | 26 |
-| Final Build | Nov 23 to Dec 3 | The full game runs from the installer to the ending, and the report is done | 30 |
+| Final Build | Nov 23 to Dec 10 | The full game runs from the installer to the ending, and the report is done | 30 |
 
 Each sprint has the same four short meetings:
 
