@@ -4,6 +4,7 @@
 #include "bubble.h"
 #include "player.h"
 #include "raylib.h"
+#include "save.h"
 #include "stage1_library.h"
 
 #include <stddef.h>
@@ -75,17 +76,82 @@ static bool update_walkers(game_t *game, float old_x, float old_y, float dt) {
     return hit;
 }
 
-/* Set up the first menu and load the Stage 1 resources. */
-void game_init(game_t *game) {
+/* Enter the menu and refresh its save availability and best time. */
+static void show_menu(game_t *game) {
     game->current_state = STATE_MENU;
+    init_menu(save_exists());
+}
+
+/* Read the save before replacing the current run. */
+static bool read_saved_run(save_data_t *saved) {
+    if (save_read(saved)) {
+        return true;
+    }
+    TraceLog(LOG_WARNING, "Could not read the saved run.");
+    return false;
+}
+
+/* Remove a saved run that was completed or replaced. */
+static void clear_saved_run(void) {
+    if (!save_clear()) {
+        TraceLog(LOG_WARNING, "Could not clear the saved run.");
+    }
+}
+
+/* Spawn Stage 1 entities and apply saved progress when resuming a run. */
+static void prepare_run(game_t *game, const save_data_t *saved) {
+    player_t *player = &game->player;
+    player_init(player, game->stage1_spawn.x, game->stage1_spawn.y);
+    spawn_stage_objects(game);
+    game->level = 1;
+    game->elapsed = 0.0f;
+    if (saved != NULL) {
+        game->level = saved->level;
+        game->elapsed = saved->elapsed;
+        player->hearts = saved->hearts;
+        player->lives = saved->lives;
+        player->bubbles = saved->bubbles;
+        player->has_towel = saved->has_towel;
+        player->has_toothpaste = saved->has_toothpaste;
+        player->has_soap = saved->has_soap;
+    }
+}
+
+/* Save the run's progress, not its position or the enemies' state. */
+static void save_run(const game_t *game) {
+    const player_t *player = &game->player;
+    const save_data_t saved = {
+        .level = 1,
+        .hearts = player->hearts,
+        .lives = player->lives,
+        .bubbles = player->bubbles,
+        .elapsed = game->elapsed,
+        .has_towel = player->has_towel,
+        .has_toothpaste = player->has_toothpaste,
+        .has_soap = player->has_soap,
+    };
+    if (!save_write(&saved)) {
+        TraceLog(LOG_WARNING, "Could not save the current run.");
+    }
+}
+
+/* Load Stage 1 and either resume the launcher save or open the menu. */
+void game_init(game_t *game, bool continue_saved) {
     game->exit_requested = false;
-    game->walker_count = 0;
-    game->bubble_count = 0;
-    game->towel_placed = false;
     game->bubble_texture = LoadTexture(asset_path("sprites/collectible/bubble.png"));
     stage1_library_init(game->tiles, &game->stage1_spawn);
-    player_init(&game->player, game->stage1_spawn.x, game->stage1_spawn.y);
-    init_menu();
+
+    save_data_t saved;
+    const bool resumed = continue_saved && read_saved_run(&saved);
+    if (!continue_saved) {
+        clear_saved_run();
+    }
+    prepare_run(game, resumed ? &saved : NULL);
+    if (resumed) {
+        game->current_state = STATE_GAMEPLAY;
+    } else {
+        show_menu(game);
+    }
 }
 
 /* Handle the menu or advance the player, enemies, and hazards one frame. */
@@ -93,11 +159,19 @@ void game_update(game_t *game) {
     switch (game->current_state) {
         case STATE_MENU: {
             MenuAction action = update_menu();
-            if (action == MENU_PLAY) {
+            if (action == MENU_PLAY || action == MENU_CONTINUE) {
+                save_data_t saved;
+                const bool continuing = action == MENU_CONTINUE;
+                if (continuing && !read_saved_run(&saved)) {
+                    show_menu(game);
+                    break;
+                }
+                if (!continuing) {
+                    clear_saved_run();
+                }
                 stage1_library_cleanup();
                 stage1_library_init(game->tiles, &game->stage1_spawn);
-                player_init(&game->player, game->stage1_spawn.x, game->stage1_spawn.y);
-                spawn_stage_objects(game);
+                prepare_run(game, continuing ? &saved : NULL);
                 game->current_state = STATE_GAMEPLAY;
             } else if (action == MENU_EXIT) {
                 game->exit_requested = true;
@@ -106,17 +180,18 @@ void game_update(game_t *game) {
         }
 
         case STATE_GAMEPLAY: {
-            float dt;
+            float dt = GetFrameTime();
 
             if (IsKeyPressed(KEY_ESCAPE)) {
-                game->current_state = STATE_MENU;
+                save_run(game);
+                show_menu(game);
                 break;
             }
 
-            dt = GetFrameTime();
             if (dt > 0.05f) {
                 dt = 0.05f;
             }
+            game->elapsed += dt;
 
             player_t *player = &game->player;
             float old_x = player->x;
@@ -139,7 +214,11 @@ void game_update(game_t *game) {
             bool fell = player_fell(player, game->tiles, CHUNK1_COLS, CHUNK1_ROWS);
             if (player_update_health(player, walker_hit || hazard_hit, fell,
                                      game->stage1_spawn.x, game->stage1_spawn.y)) {
-                game->current_state = STATE_MENU;
+                if (!scores_add(game->elapsed, player->bubbles)) {
+                    TraceLog(LOG_WARNING, "Could not save the final score.");
+                }
+                clear_saved_run();
+                show_menu(game);
             }
             break;
         }
@@ -186,7 +265,10 @@ bool game_should_exit(const game_t *game) {
 }
 
 /* Release the textures owned by the game and Stage 1. */
-void game_cleanup(const game_t *game) {
+void game_cleanup(game_t *game) {
+    if (game->current_state == STATE_GAMEPLAY) {
+        save_run(game);
+    }
     UnloadTexture(game->bubble_texture);
     stage1_library_cleanup();
 }

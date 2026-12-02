@@ -161,6 +161,8 @@ CMSC11-Machine-Problem/
 | `lee_scores.txt` | Time and bubble total for each completed run |
 | `level1.txt` to `level3.txt` | Text tile maps with enemy and bubble positions |
 
+Save and score files live in `%LOCALAPPDATA%\Lee Go\` on Windows and `~/.lee-go/` elsewhere. They are not written beside the executable, so the installed game works without administrator access.
+
 ---
 
 ## Documentation
