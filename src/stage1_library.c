@@ -2,10 +2,12 @@
 #include "level_loader.h"
 #include "library_tiles.h"
 #include "library_hazards.h"
+#include "library_pillars.h"
 #include "player_lee.h"
 #include <math.h>
 #include <stddef.h>
 
+static int *level_collision_grid = NULL;
 static level_map_t current_map;
 static Camera2D camera = { 0 };
 static Vector2 first_fan_pos = { 4.0f * TILE_SIZE, 12.0f * TILE_SIZE };
@@ -13,7 +15,10 @@ static Vector2 first_fan_pos = { 4.0f * TILE_SIZE, 12.0f * TILE_SIZE };
 void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
     library_tiles_init();
     library_hazards_init();
+    library_pillars_init();
     player_lee_init();
+
+    level_collision_grid = tiles_out;
 
     // Setup camera FIRST so zoom is never 0.0f
     float screen_w = 1280.0f;
@@ -25,10 +30,27 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
     camera.target   = *spawn_out;
     camera.rotation = 0.0f;
 
-    // Try standard level_path first, then fall back to the repo's levels/ folder
-    if (!level_map_load(&current_map, 1) &&
-        !level_map_load_file(&current_map, "C:/Users/Admin/Desktop/Lee/CMSC11-Machine-Problem/levels/level1.txt")) {
-        TraceLog(LOG_ERROR, "STAGE 1: Failed to load level1.txt");
+    // Search repo and working directory paths for level1.txt
+    const char *candidate_paths[] = {
+        "C:/Users/Admin/Desktop/Lee/CMSC11-Machine-Problem/levels/level1.txt",
+        "levels/level1.txt",
+        "../levels/level1.txt",
+        "../../CMSC11-Machine-Problem/levels/level1.txt",
+        "../../../CMSC11-Machine-Problem/levels/level1.txt",
+        ASSETS_PATH "../levels/level1.txt"
+    };
+
+    bool loaded = false;
+    for (int i = 0; i < 6; i++) {
+        if (FileExists(candidate_paths[i]) && level_map_load_file(&current_map, candidate_paths[i])) {
+            TraceLog(LOG_INFO, "STAGE 1: Loaded map from %s", candidate_paths[i]);
+            loaded = true;
+            break;
+        }
+    }
+
+    if (!loaded && !level_map_load(&current_map, 1)) {
+        TraceLog(LOG_ERROR, "STAGE 1: Failed to load level1.txt! Working dir: %s", GetWorkingDirectory());
         return;
     }
 
@@ -70,6 +92,8 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
                 hazard_spawn_ball(c, r, BALL_MODE_FALLING, 0.0f);
             } else if (ch == 'R') {
                 hazard_spawn_ball(c, r, BALL_MODE_ROLLING, 1.0f);
+            } else if (ch == 'P') {
+                library_pillar_spawn(c, r, 1);
             }
         }
     }
@@ -79,6 +103,9 @@ bool stage1_library_update(const player_t *p, float dt) {
     library_tiles_update(dt);
     library_hazards_update((Vector2){ p->x, p->y }, dt);
     player_lee_update(p, dt);
+
+    Rectangle hitbox = { p->x, p->y, PLAYER_WIDTH, PLAYER_HEIGHT };
+    library_pillars_update(hitbox, dt, level_collision_grid, current_map.width, current_map.height);
 
     // Smooth camera follow clamped to map bounds
     camera.target.x += (p->x - camera.target.x) * 8.0f * dt;
@@ -105,7 +132,6 @@ bool stage1_library_update(const player_t *p, float dt) {
         if (camera.target.y > map_h - half_view_h) camera.target.y = map_h - half_view_h;
     }
 
-    Rectangle hitbox = { p->x, p->y, PLAYER_WIDTH, PLAYER_HEIGHT };
     return p->invulnerable_timer <= 0.0f && library_hazards_check_player_hit(hitbox);
 }
 
@@ -137,7 +163,8 @@ void stage1_library_render(const player_t *p) {
         }
     }
 
-    // 2. Draw Dynamic Hazards & Fans
+    // 2. Draw Pillars, Dynamic Hazards & Fans
+    library_pillars_render();
     library_hazards_render();
 
     // 3. Draw Player
@@ -147,6 +174,7 @@ void stage1_library_render(const player_t *p) {
 void stage1_library_cleanup(void) {
     library_tiles_cleanup();
     library_hazards_cleanup();
+    library_pillars_cleanup();
     player_lee_cleanup();
 }
 
@@ -168,4 +196,8 @@ int stage1_library_get_width(void) {
 
 int stage1_library_get_height(void) {
     return current_map.height > 0 ? current_map.height : 32;
+}
+
+void stage1_library_reset(void) {
+    library_pillars_reset(level_collision_grid, current_map.width, current_map.height);
 }
