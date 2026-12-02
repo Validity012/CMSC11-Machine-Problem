@@ -1,6 +1,8 @@
 #include "library_tiles.h"
 #include "stage1_library.h" // For TILE_SIZE, PLAYER_HEIGHT
+#include "stage1_map.h"     // For CHUNK_ROWS, WORLD_COLS, WORLD_ROWS
 
+static Texture2D tex_bg;
 static Texture2D tex_floor;
 static Texture2D tex_hanging_shelf;
 static Texture2D tex_large_shelf;
@@ -12,6 +14,7 @@ static int wind_frame = 0;
 static float wind_timer = 0.0f;
 
 void library_tiles_init(void) {
+    tex_bg            = LoadTexture(ASSETS_PATH "sprites/block/bg.png");
     tex_floor         = LoadTexture(ASSETS_PATH "sprites/block/floor.png");
     tex_hanging_shelf = LoadTexture(ASSETS_PATH "sprites/block/hanging shelf.png");
     tex_large_shelf   = LoadTexture(ASSETS_PATH "sprites/block/shelf.png");
@@ -25,6 +28,36 @@ void library_tiles_update(float dt) {
     if (wind_timer >= 0.10f) {
         wind_timer = 0.0f;
         wind_frame = (wind_frame + 1) % 4;
+    }
+}
+
+void tile_draw_background(void) {
+    if (tex_bg.id == 0) return;
+
+    // 2 = two complete 8x8-tile (288x288) window rows from ceiling to floor
+    // 1 = one grand 16x16-tile (576x576) window row from ceiling to floor
+    int vertical_repeats = 2;
+
+    // Interior height between row 2 (ceiling bottom) and row 18 (floor top) = 16 tiles (576px)
+    float room_h  = (float)((CHUNK_ROWS - 4) * TILE_SIZE);
+    float tile_h  = room_h / (float)vertical_repeats;
+    float tile_w  = tile_h; // Keeps 1:1 square aspect ratio
+
+    float world_w = (float)(WORLD_COLS * TILE_SIZE);
+    float world_h = (float)(WORLD_ROWS * TILE_SIZE);
+    float chunk_h = (float)(CHUNK_ROWS * TILE_SIZE);
+
+    Rectangle src = { 0.0f, 0.0f, (float)tex_bg.width, (float)tex_bg.height };
+
+    for (float chunk_y = 0.0f; chunk_y < world_h; chunk_y += chunk_h) {
+        float start_y = chunk_y + (2.0f * TILE_SIZE); // Starts right under the 2-tile ceiling
+        for (int row = 0; row < vertical_repeats; row++) {
+            float y = start_y + row * tile_h;
+            for (float x = 0.0f; x < world_w; x += tile_w) {
+                Rectangle dst = { x, y, tile_w, tile_h };
+                DrawTexturePro(tex_bg, src, dst, (Vector2){ 0.0f, 0.0f }, 0.0f, WHITE);
+            }
+        }
     }
 }
 
@@ -140,6 +173,7 @@ void tile_draw_fan_with_wind(Vector2 fan_pos) {
 }
 
 void library_tiles_cleanup(void) {
+    UnloadTexture(tex_bg);
     UnloadTexture(tex_floor);
     UnloadTexture(tex_hanging_shelf);
     UnloadTexture(tex_large_shelf);
