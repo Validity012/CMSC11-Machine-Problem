@@ -3,14 +3,27 @@
 #include <math.h>
 
 static Texture2D tex_lee_run;
+static Texture2D tex_lee_climb;
 static int lee_frame = 0;
 static float lee_timer = 0.0f;
 
 void player_lee_init(void) {
-    tex_lee_run = LoadTexture(ASSETS_PATH "sprites/effects/lee_run.png");
+    tex_lee_run   = LoadTexture(ASSETS_PATH "sprites/effects/lee_run.png");
+    tex_lee_climb = LoadTexture(ASSETS_PATH "sprites/effects/lee_climb.png");
 }
 
 void player_lee_update(const player_t *p, float dt) {
+    if (p->climbing) {
+        if (fabsf(p->vy) > 5.0f) {
+            lee_timer += dt;
+            if (lee_timer >= 0.12f) {
+                lee_timer = 0.0f;
+                lee_frame = (lee_frame + 1) % 4;
+            }
+        }
+        return;
+    }
+
     float speed = fabsf(p->vx);
     if (p->on_ground && speed > 10.0f) {
         float frame_delay = p->running ? 0.06f : 0.10f;
@@ -32,12 +45,16 @@ void player_lee_render(const player_t *p) {
         return;
     }
 
-    if (tex_lee_run.id > 0) {
-        float frame_w = (float)tex_lee_run.width / 11.0f;
-        float frame_h = (float)tex_lee_run.height;
+    Texture2D active_tex = (p->climbing && tex_lee_climb.id > 0) ? tex_lee_climb : tex_lee_run;
+    int total_frames     = (p->climbing && tex_lee_climb.id > 0) ? 4 : 11;
+
+    if (active_tex.id > 0) {
+        float frame_w = (float)active_tex.width / (float)total_frames;
+        float frame_h = (float)active_tex.height;
+        int frame_idx = lee_frame % total_frames;
 
         Rectangle src = {
-            lee_frame * frame_w,
+            frame_idx * frame_w,
             0.0f,
             frame_w * (float)p->facing,
             frame_h
@@ -52,7 +69,7 @@ void player_lee_render(const player_t *p) {
             draw_h
         };
 
-        DrawTexturePro(tex_lee_run, src, dst, (Vector2){0, 0}, 0.0f, WHITE);
+        DrawTexturePro(active_tex, src, dst, (Vector2){0, 0}, 0.0f, WHITE);
     } else {
         DrawRectangle((int)p->x, (int)p->y, PLAYER_WIDTH, PLAYER_HEIGHT, MAROON);
     }
@@ -60,4 +77,5 @@ void player_lee_render(const player_t *p) {
 
 void player_lee_cleanup(void) {
     UnloadTexture(tex_lee_run);
+    if (tex_lee_climb.id > 0) UnloadTexture(tex_lee_climb);
 }
