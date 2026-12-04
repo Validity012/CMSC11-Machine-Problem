@@ -96,8 +96,9 @@ void tile_draw_pillar(int col, int row, const level_map_t *map) {
 }
 
 void tile_draw_hanging_shelf(int col, int row, const level_map_t *map) {
-    // Anchor check: only draw at the leftmost 'L'
-    if (level_map_at(map, col - 1, row) == 'L') return;
+    // Anchor check: only draw at the leftmost 'L' (treat 'd' as part of the same shelf)
+    char left = level_map_at(map, col - 1, row);
+    if (left == 'L' || left == 'd') return;
 
     Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE), 4.0f * TILE_SIZE, 1.0f * TILE_SIZE };
     if (tex_hanging_shelf.id > 0) {

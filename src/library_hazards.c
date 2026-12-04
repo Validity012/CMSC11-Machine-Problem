@@ -2,7 +2,8 @@
 #include "stage1_library.h" // For TILE_SIZE, PLAYER_HEIGHT
 #include <math.h>
 
-#define BOOK_GRAVITY        650.0f
+#define BOOK_GRAVITY_MIN    320.0f  // Slow floaty drop
+#define BOOK_GRAVITY_MAX    1450.0f // Fast heavy drop
 #define BALL_GRAVITY        900.0f
 #define BALL_ROLL_SPEED     220.0f
 #define TRIGGER_RANGE_X     (TILE_SIZE * 4.5f)
@@ -13,6 +14,7 @@ typedef struct {
     Vector2 spawn_pos;
     Vector2 pos;
     float vel_y;
+    float gravity;
     float timer;
     float interval;
     float rotation;
@@ -46,6 +48,14 @@ static int         ceiling_fan_count = 0;
 
 static int wind_frame = 0;
 static float wind_timer = 0.0f;
+
+static float random_book_gravity(void) {
+    // 50/50 split between slow books and fast books, with slight variation
+    if (GetRandomValue(0, 1) == 0) {
+        return (float)GetRandomValue(300, 480);   // Slow
+    }
+    return (float)GetRandomValue(1150, 1550);     // Really fast
+}
 
 void library_hazards_init(void) {
     tex_book        = LoadTexture(ASSETS_PATH "sprites/block/book.png");
@@ -83,6 +93,7 @@ void hazard_spawn_book(int col, int row, float delay_offset) {
             books[i].spawn_pos = (Vector2){ col * TILE_SIZE + TILE_SIZE * 0.5f, row * TILE_SIZE + TILE_SIZE * 0.5f };
             books[i].pos       = books[i].spawn_pos;
             books[i].vel_y     = 0.0f;
+            books[i].gravity   = random_book_gravity();
             books[i].timer     = (float)GetRandomValue(0, 200) / 100.0f;
             books[i].interval  = (float)GetRandomValue(160, 320) / 100.0f;
             books[i].rotation  = 0.0f;
@@ -133,18 +144,19 @@ void library_hazards_update(Vector2 player_pos, float dt) {
             if (b->timer >= b->interval) {
                 b->falling  = true;
                 b->timer    = 0.0f;
-                b->vel_y    = 40.0f;
+                b->vel_y    = (b->gravity > 900.0f) ? 140.0f : 25.0f;
                 b->rotation = 0.0f;
             }
         } else {
-            b->vel_y    += BOOK_GRAVITY * dt;
+            b->vel_y    += b->gravity * dt;
             b->pos.y    += b->vel_y * dt;
-            b->rotation += 180.0f * dt;
+            b->rotation += ((b->gravity > 900.0f) ? 320.0f : 120.0f) * dt;
 
             if (b->pos.y > floor_limit) {
                 b->falling  = false;
                 b->pos      = b->spawn_pos;
                 b->vel_y    = 0.0f;
+                b->gravity  = random_book_gravity();
                 b->rotation = 0.0f;
                 b->timer    = 0.0f;
                 b->interval = (float)GetRandomValue(160, 320) / 100.0f;
@@ -196,7 +208,7 @@ void library_hazards_render(void) {
         }
     }
 
-// 0b. Render Ceiling/Wall Fan blockings (scaled larger visually, centered on the 36x36 tile)
+    // 0b. Render Ceiling/Wall Fan blockings (scaled larger visually, centered on the 36x36 tile)
     float scale = 1.6f; // Adjust this multiplier (e.g., 1.4f, 1.6f, 2.0f) to taste
     float cfan_size = (float)TILE_SIZE * scale;
     float offset    = (cfan_size - (float)TILE_SIZE) * 0.5f;

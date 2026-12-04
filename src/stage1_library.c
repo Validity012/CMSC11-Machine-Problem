@@ -109,6 +109,9 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
                 hazard_spawn_ceiling_fan(c, r);
             } else if (ch == 'D') {
                 hazard_spawn_book(c, r, (c % 4) * 0.35f);
+            } else if (ch == 'd') {
+                tiles_out[r * current_map.width + c] = TILE_SOLID;
+                hazard_spawn_book(c, r, (c % 4) * 0.35f);
             } else if (ch == 'O') {
                 hazard_spawn_ball(c, r, BALL_MODE_FALLING, 0.0f);
             } else if (ch == 'R') {
