@@ -76,6 +76,20 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
         for (int c = 0; c < current_map.width; c++) {
             char ch = level_map_at(&current_map, c, r);
 
+            // Make the leftmost column of a large shelf ('B' and the 'T' tiles beneath it)
+            // act as a climbable ladder matching the built-in ladder in shelf.png
+            bool is_shelf_ladder_col = false;
+            if (ch == 'B' && level_map_at(&current_map, c - 1, r) != 'B') {
+                is_shelf_ladder_col = true;
+            } else if (ch == 'T' && level_map_at(&current_map, c - 1, r) != 'T') {
+                is_shelf_ladder_col = true;
+            }
+
+            if (is_shelf_ladder_col) {
+                tiles_out[r * current_map.width + c] = TILE_LADDER;
+                continue;
+            }
+
             // 1. Check puzzle-piece registry for static/interactive tiles
             const TileDef *def = library_tiles_get_def(ch);
             if (def != NULL && def->collision != TILE_EMPTY) {
@@ -111,6 +125,22 @@ bool stage1_library_update(player_t *p, float dt) {
     library_hazards_update((Vector2){ p->x, p->y }, dt);
     player_lee_update(p, dt);
 
+    // --- TEMP PLAYTEST SHORTCUT: Hold F2 to fly, or F3 + Left-Click to teleport ---
+    if (IsKeyDown(KEY_F2)) {
+        p->vy = 0.0f;
+        if (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP))    p->y -= 450.0f * dt;
+        if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN))  p->y += 450.0f * dt;
+        if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT))  p->x -= 450.0f * dt;
+        if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) p->x += 450.0f * dt;
+    }
+    if (IsKeyDown(KEY_F3) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
+        Vector2 world_mouse = GetScreenToWorld2D(GetMousePosition(), camera);
+        p->x = world_mouse.x - PLAYER_WIDTH * 0.5f;
+        p->y = world_mouse.y - PLAYER_HEIGHT * 0.5f;
+        p->vy = 0.0f;
+    }
+    // -----------------------------------------------------------------------------
+
     Rectangle hitbox = { p->x, p->y, PLAYER_WIDTH, PLAYER_HEIGHT };
     library_pillars_update(p, dt, level_collision_grid, current_map.width, current_map.height);
 
@@ -136,7 +166,7 @@ bool stage1_library_update(player_t *p, float dt) {
         if (camera.target.x > map_w - half_view_w) camera.target.x = map_w - half_view_w;
     }
 
-    // Clamp vertically to map boundaries (keeps top/bottom framed at the edges while following Lee in between)
+    // Clamp vertically to map boundaries
     if (map_h <= half_view_h * 2.0f) {
         camera.target.y = map_h * 0.5f;
     } else {
