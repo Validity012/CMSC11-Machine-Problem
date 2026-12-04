@@ -113,6 +113,8 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
                 hazard_spawn_ball(c, r, BALL_MODE_FALLING, 0.0f);
             } else if (ch == 'R') {
                 hazard_spawn_ball(c, r, BALL_MODE_ROLLING, 1.0f);
+            } else if (ch == 'Q') {
+                hazard_spawn_ball(c, r, BALL_MODE_ROLLING, 0.0f); // At rest (stationary)
             } else if (ch == 'P') {
                 library_pillar_spawn(c, r, 1);
             }

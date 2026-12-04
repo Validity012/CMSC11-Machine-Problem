@@ -25,6 +25,7 @@ static bool level_symbol_known(char tile)
     case 'D':
     case 'O':
     case 'R':
+    case 'Q': // Stationary / at-rest ball
     case 'K':
     case 'H':
     case '~':
