@@ -59,7 +59,7 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
         (float)((current_map.spawn_row + 1) * TILE_SIZE - PLAYER_HEIGHT)
     };
 
-    // Vertically center the 16-row chunk (equal top & bottom borders) and clamp X to the far-left wall
+    // Start vertically centered on Chunk 1 (equal top & bottom borders) and clamped to the far-left wall
     int spawn_chunk   = current_map.spawn_row / 16;
     float half_view_w = (screen_w * 0.5f) / camera.zoom;
     camera.target.x   = (spawn_out->x < half_view_w) ? half_view_w : spawn_out->x;
@@ -114,25 +114,34 @@ bool stage1_library_update(player_t *p, float dt) {
     Rectangle hitbox = { p->x, p->y, PLAYER_WIDTH, PLAYER_HEIGHT };
     library_pillars_update(p, dt, level_collision_grid, current_map.width, current_map.height);
 
-    // Follow player horizontally, but lock vertically to the exact center of the current 16-row chunk
-    int current_chunk = (int)((p->y + PLAYER_HEIGHT * 0.5f) / (16.0f * TILE_SIZE));
-    if (current_chunk < 0) current_chunk = 0;
-    if (current_chunk > 1) current_chunk = 1;
-    float target_chunk_y = (current_chunk * 16.0f + 8.0f) * TILE_SIZE;
+    // Smoothly follow Lee both horizontally and vertically
+    float target_x = p->x + PLAYER_WIDTH * 0.5f;
+    float target_y = p->y + PLAYER_HEIGHT * 0.5f;
 
-    camera.target.x += (p->x - camera.target.x) * 8.0f * dt;
-    camera.target.y += (target_chunk_y - camera.target.y) * 10.0f * dt;
+    camera.target.x += (target_x - camera.target.x) * 8.0f * dt;
+    camera.target.y += (target_y - camera.target.y) * 8.0f * dt;
 
     float half_view_w = (1280.0f * 0.5f) / camera.zoom;
+    float half_view_h = (720.0f * 0.5f) / camera.zoom;
     float map_w       = (float)(current_map.width * TILE_SIZE);
+    float map_h       = (float)(current_map.height * TILE_SIZE);
 
     camera.offset = (Vector2){ 1280.0f * 0.5f, 720.0f * 0.5f };
 
+    // Clamp horizontally to map boundaries
     if (map_w <= half_view_w * 2.0f) {
         camera.target.x = map_w * 0.5f;
     } else {
         if (camera.target.x < half_view_w) camera.target.x = half_view_w;
         if (camera.target.x > map_w - half_view_w) camera.target.x = map_w - half_view_w;
+    }
+
+    // Clamp vertically to map boundaries (keeps top/bottom framed at the edges while following Lee in between)
+    if (map_h <= half_view_h * 2.0f) {
+        camera.target.y = map_h * 0.5f;
+    } else {
+        if (camera.target.y < half_view_h) camera.target.y = half_view_h;
+        if (camera.target.y > map_h - half_view_h) camera.target.y = map_h - half_view_h;
     }
 
     return p->invulnerable_timer <= 0.0f && library_hazards_check_player_hit(hitbox);
