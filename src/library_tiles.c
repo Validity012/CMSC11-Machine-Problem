@@ -53,7 +53,7 @@ void tile_draw_floor_auto(int col, int row, const level_map_t *map) {
     char above = level_map_at(map, col, row - 1);
     char below = level_map_at(map, col, row + 1);
     bool is_top    = (above != '#');
-    bool is_bottom = (!is_top && below != '#' && (row % 16) < 4);
+    bool is_bottom = (!is_top && below != '#');
 
     Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE), (float)TILE_SIZE, (float)TILE_SIZE };
 
@@ -161,17 +161,18 @@ void tile_draw_exit_door(int col, int row, const level_map_t *map) {
 }
 
 static const TileDef TILE_REGISTRY[] = {
-    { '#', TILE_SOLID, 1, tile_draw_floor_auto },
-    { 'T', TILE_SOLID, 1, NULL }, // Invisible solid base under large shelf 'B'
-    { 'B', TILE_SOLID, 1, tile_draw_large_shelf },
-    { 'L', TILE_SOLID, 1, tile_draw_hanging_shelf },
-    { 'H', TILE_SOLID, 1, tile_draw_high_shelf },
-    { 'C', TILE_SOLID, 1, tile_draw_collapse_step },
-    { 'K', TILE_SOLID, 1, tile_draw_collapse_stomp },
-    { 'W', TILE_SOLID, 1, tile_draw_book_pile },
-    { '^', TILE_PIT,   1, tile_draw_hazard_pit },
-    { '~', TILE_EMPTY, 1, tile_draw_water },
-    { 'E', TILE_EMPTY, 1, tile_draw_exit_door },
+    { '#', TILE_SOLID,  1, tile_draw_floor_auto },
+    { 'T', TILE_SOLID,  1, NULL }, // Invisible solid base under large shelf 'B'
+    { 'B', TILE_SOLID,  1, tile_draw_large_shelf },
+    { 'L', TILE_SOLID,  1, tile_draw_hanging_shelf },
+    { 'H', TILE_SOLID,  1, tile_draw_high_shelf },
+    { 'C', TILE_SOLID,  1, tile_draw_collapse_step },
+    { 'K', TILE_SOLID,  1, tile_draw_collapse_stomp },
+    { 'W', TILE_SOLID,  1, tile_draw_book_pile },
+    { '^', TILE_PIT,    1, tile_draw_hazard_pit },
+    { 'I', TILE_LADDER, 1, NULL }, // Climbable ladder zone (press E to grab)
+    { '~', TILE_EMPTY,  1, tile_draw_water },
+    { 'E', TILE_EMPTY,  1, tile_draw_exit_door },
 };
 
 const TileDef *library_tiles_get_def(char symbol) {
