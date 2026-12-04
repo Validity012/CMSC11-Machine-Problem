@@ -30,6 +30,7 @@ static bool level_symbol_known(char tile)
     case '~':
     case 'C':
     case 'F':
+    case 'f': // Ceiling / wall-mounted fan
     case 'o':
     case 'U':
     case 'p':
@@ -189,4 +190,3 @@ char level_map_at(const level_map_t *map, int column, int row)
     }
     return map->tiles[row][column];
 }
-

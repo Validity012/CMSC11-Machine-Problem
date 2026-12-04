@@ -15,6 +15,7 @@ typedef enum {
 void library_hazards_init(void);
 void library_hazards_clear(void);
 void hazard_spawn_fan(int col, int row);
+void hazard_spawn_ceiling_fan(int col, int row);
 void hazard_spawn_book(int col, int row, float delay_offset);
 void hazard_spawn_ball(int col, int row, BallMode mode, float dir_x);
 void library_hazards_update(Vector2 player_pos, float dt);

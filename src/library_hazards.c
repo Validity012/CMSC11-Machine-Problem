@@ -34,21 +34,25 @@ typedef struct {
 static Texture2D tex_book;
 static Texture2D tex_ball;
 static Texture2D tex_fan;
+static Texture2D tex_ceiling_fan;
 static Texture2D tex_wind;
 
 static FallingBook books[MAX_FALLING_BOOKS];
 static HazardBall  balls[MAX_HAZARD_BALLS];
 static Vector2     fans[MAX_LIBRARY_FANS];
 static int         fan_count = 0;
+static Vector2     ceiling_fans[MAX_LIBRARY_FANS];
+static int         ceiling_fan_count = 0;
 
 static int wind_frame = 0;
 static float wind_timer = 0.0f;
 
 void library_hazards_init(void) {
-    tex_book = LoadTexture(ASSETS_PATH "sprites/block/book.png");
-    tex_ball = LoadTexture(ASSETS_PATH "sprites/block/ball.png");
-    tex_fan  = LoadTexture(ASSETS_PATH "sprites/block/fan.png");
-    tex_wind = LoadTexture(ASSETS_PATH "sprites/block/wind_2.png");
+    tex_book        = LoadTexture(ASSETS_PATH "sprites/block/book.png");
+    tex_ball        = LoadTexture(ASSETS_PATH "sprites/block/ball.png");
+    tex_fan         = LoadTexture(ASSETS_PATH "sprites/block/fan.png");
+    tex_ceiling_fan = LoadTexture(ASSETS_PATH "sprites/block/ceiling_fan.png");
+    tex_wind        = LoadTexture(ASSETS_PATH "sprites/block/wind_2.png");
     library_hazards_clear();
 }
 
@@ -56,11 +60,18 @@ void library_hazards_clear(void) {
     for (int i = 0; i < MAX_FALLING_BOOKS; i++) books[i].active = false;
     for (int i = 0; i < MAX_HAZARD_BALLS; i++)  balls[i].active = false;
     fan_count = 0;
+    ceiling_fan_count = 0;
 }
 
 void hazard_spawn_fan(int col, int row) {
     if (fan_count < MAX_LIBRARY_FANS) {
         fans[fan_count++] = (Vector2){ (float)(col * TILE_SIZE), (float)(row * TILE_SIZE) };
+    }
+}
+
+void hazard_spawn_ceiling_fan(int col, int row) {
+    if (ceiling_fan_count < MAX_LIBRARY_FANS) {
+        ceiling_fans[ceiling_fan_count++] = (Vector2){ (float)(col * TILE_SIZE), (float)(row * TILE_SIZE) };
     }
 }
 
@@ -173,7 +184,7 @@ void library_hazards_update(Vector2 player_pos, float dt) {
 }
 
 void library_hazards_render(void) {
-    // 0. Render Fans & Wind
+    // 0a. Render Stand Fan blockings (wind effect on hold)
     float fan_h = (float)PLAYER_HEIGHT;
     float fan_w = (float)TILE_SIZE * 1.25f;
     for (int i = 0; i < fan_count; i++) {
@@ -183,16 +194,19 @@ void library_hazards_render(void) {
             Rectangle fan_dst = { fp.x, fp.y, fan_w, fan_h };
             DrawTexturePro(tex_fan, fan_src, fan_dst, (Vector2){0, 0}, 0.0f, WHITE);
         }
-        if (tex_wind.id > 0) {
-            float wf = (float)tex_wind.width / 4.0f;
-            Rectangle wind_src = { wind_frame * wf, 0.0f, wf, (float)tex_wind.height };
-            Rectangle wind_dst = {
-                fp.x + fan_w,
-                fp.y + (fan_h - TILE_SIZE) * 0.5f,
-                TILE_SIZE * 2.5f,
-                (float)TILE_SIZE
-            };
-            DrawTexturePro(tex_wind, wind_src, wind_dst, (Vector2){0, 0}, 0.0f, WHITE);
+    }
+
+// 0b. Render Ceiling/Wall Fan blockings (scaled larger visually, centered on the 36x36 tile)
+    float scale = 1.6f; // Adjust this multiplier (e.g., 1.4f, 1.6f, 2.0f) to taste
+    float cfan_size = (float)TILE_SIZE * scale;
+    float offset    = (cfan_size - (float)TILE_SIZE) * 0.5f;
+
+    for (int i = 0; i < ceiling_fan_count; i++) {
+        Vector2 cfp = ceiling_fans[i];
+        if (tex_ceiling_fan.id > 0) {
+            Rectangle cfan_src = { 0, 0, (float)tex_ceiling_fan.width, (float)tex_ceiling_fan.height };
+            Rectangle cfan_dst = { cfp.x - offset, cfp.y - offset, cfan_size, cfan_size };
+            DrawTexturePro(tex_ceiling_fan, cfan_src, cfan_dst, (Vector2){0, 0}, 0.0f, WHITE);
         }
     }
 
@@ -259,5 +273,6 @@ void library_hazards_cleanup(void) {
     UnloadTexture(tex_book);
     UnloadTexture(tex_ball);
     UnloadTexture(tex_fan);
+    UnloadTexture(tex_ceiling_fan);
     UnloadTexture(tex_wind);
 }
