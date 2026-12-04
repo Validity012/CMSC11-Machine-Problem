@@ -6,6 +6,7 @@ static Texture2D tex_floor;
 static Texture2D tex_hanging_shelf;
 static Texture2D tex_large_shelf;
 static Texture2D tex_pillar;
+static Texture2D tex_ladder;
 
 void library_tiles_init(void) {
     tex_bg            = LoadTexture(ASSETS_PATH "sprites/block/bg.png");
@@ -13,6 +14,7 @@ void library_tiles_init(void) {
     tex_hanging_shelf = LoadTexture(ASSETS_PATH "sprites/block/hanging shelf.png");
     tex_large_shelf   = LoadTexture(ASSETS_PATH "sprites/block/shelf.png");
     tex_pillar        = LoadTexture(ASSETS_PATH "sprites/block/pillar.png");
+    tex_ladder        = LoadTexture(ASSETS_PATH "sprites/block/ladder.png");
 }
 
 void library_tiles_update(float dt) {
@@ -153,6 +155,22 @@ void tile_draw_book_pile(int col, int row, const level_map_t *map) {
     DrawRectangleLinesEx(dst, 1.0f, LIME);
 }
 
+void tile_draw_ladder(int col, int row, const level_map_t *map) {
+    (void)map;
+    Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE), (float)TILE_SIZE, (float)TILE_SIZE };
+
+    if (tex_ladder.id > 0) {
+        Rectangle src = { 0.0f, 0.0f, (float)tex_ladder.width, (float)tex_ladder.height };
+        DrawTexturePro(tex_ladder, src, dst, (Vector2){0, 0}, 0.0f, WHITE);
+    } else {
+        Color wood = (Color){ 180, 125, 65, 255 };
+        DrawRectangle((int)dst.x + 6, (int)dst.y, 4, TILE_SIZE, wood);
+        DrawRectangle((int)(dst.x + TILE_SIZE - 10), (int)dst.y, 4, TILE_SIZE, wood);
+        DrawRectangle((int)dst.x + 6, (int)(dst.y + TILE_SIZE * 0.25f), TILE_SIZE - 12, 3, wood);
+        DrawRectangle((int)dst.x + 6, (int)(dst.y + TILE_SIZE * 0.75f), TILE_SIZE - 12, 3, wood);
+    }
+}
+
 void tile_draw_exit_door(int col, int row, const level_map_t *map) {
     (void)map;
     Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE) - TILE_SIZE, (float)TILE_SIZE, (float)TILE_SIZE * 2.0f };
@@ -170,7 +188,7 @@ static const TileDef TILE_REGISTRY[] = {
     { 'K', TILE_SOLID,  1, tile_draw_collapse_stomp },
     { 'W', TILE_SOLID,  1, tile_draw_book_pile },
     { '^', TILE_PIT,    1, tile_draw_hazard_pit },
-    { 'I', TILE_LADDER, 1, NULL }, // Climbable ladder zone (press E to grab)
+    { 'I', TILE_LADDER, 1, tile_draw_ladder }, // Climbable ladder zone (press E to grab)
     { '~', TILE_EMPTY,  1, tile_draw_water },
     { 'E', TILE_EMPTY,  1, tile_draw_exit_door },
 };
@@ -191,4 +209,5 @@ void library_tiles_cleanup(void) {
     UnloadTexture(tex_hanging_shelf);
     UnloadTexture(tex_large_shelf);
     UnloadTexture(tex_pillar);
+    if (tex_ladder.id > 0) UnloadTexture(tex_ladder);
 }
