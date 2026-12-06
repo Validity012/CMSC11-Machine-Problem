@@ -30,27 +30,8 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
     camera.target   = (Vector2){ screen_w * 0.5f / camera.zoom, chunk_h * 0.5f };
     camera.rotation = 0.0f;
 
-    // Search repo and working directory paths for level1.txt
-    const char *candidate_paths[] = {
-        "C:/Users/Admin/Desktop/Lee/CMSC11-Machine-Problem/levels/level1.txt",
-        "levels/level1.txt",
-        "../levels/level1.txt",
-        "../../CMSC11-Machine-Problem/levels/level1.txt",
-        "../../../CMSC11-Machine-Problem/levels/level1.txt",
-        ASSETS_PATH "../levels/level1.txt"
-    };
-
-    bool loaded = false;
-    for (int i = 0; i < 6; i++) {
-        if (FileExists(candidate_paths[i]) && level_map_load_file(&current_map, candidate_paths[i])) {
-            TraceLog(LOG_INFO, "STAGE 1: Loaded map from %s", candidate_paths[i]);
-            loaded = true;
-            break;
-        }
-    }
-
-    if (!loaded && !level_map_load(&current_map, 1)) {
-        TraceLog(LOG_ERROR, "STAGE 1: Failed to load level1.txt! Working dir: %s", GetWorkingDirectory());
+    if (!level_map_load(&current_map, 1)) {
+        TraceLog(LOG_ERROR, "STAGE 1: Failed to load level1.txt");
         return;
     }
 

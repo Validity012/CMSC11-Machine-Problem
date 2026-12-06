@@ -57,7 +57,7 @@ Lee starts in the library and works his way to the dormitory.
 | 2 | Dormitory corridors | Toothpaste (or shampoo) | Unlocks a projectile attack with a short cooldown |
 | 3 | Dormitory bathrooms | Soap | The key to the bath, required to finish the game |
 
-The Stage 1 map also has a Goalie test arena at the far right, reached by a continuous walkway from the library floor. Toothpaste sits before the arena so the boss can be tested before Level 3 is authored.
+Stage 1 currently places 74 bubble markers and its hazard/animation props. The current map has no walker, towel, toothpaste, or Goalie markers; the Goalie logic and tests remain in the code for the next map pass.
 
 ### Enemies and obstacles
 
@@ -137,16 +137,23 @@ CMSC11-Machine-Problem/
 ├── docs/                project management documents
 ├── src/                 .c source files
 │   ├── main.c           entry point and main loop dispatch
-│   ├── game.c           game state, level flow, win and lose logic
+│   ├── game.c           game state, frame order, HUD, save triggers
 │   ├── player.c         movement, jumping, gliding, hearts, lives, items
-│   ├── enemy.c          walkers, hazards, stomp detection, Goalie boss
-│   ├── projectile.c     toothpaste shots, Goalie projectiles, cooldowns
-│   ├── level.c          level loading, tile map, collision checks
+│   ├── player_lee.c     Lee sprite animation
+│   ├── enemy.c          walker patrol and stomp contact
+│   ├── projectile.c     toothpaste shots and cooldowns
+│   ├── goalie.c         boss patrol, volley, hit points
 │   ├── bubble.c         bubble placement, popping, 1UP tracking
-│   ├── render.c         world, sprites, HUD, menus, cutscene
-│   ├── audio.c          background music and sound effects
+│   ├── level_loader.c   text map parser and validation
+│   ├── stage1_library.c stage collision, entities, camera, render
+│   ├── library_tiles.c  floor, shelf, pillar registry, fan
+│   ├── library_hazards.c falling books and rolling balls
+│   ├── library_pillars.c static library pillars
+│   ├── level.c          generic rectangle collision helpers (unused)
+│   ├── menu.c           window menu and best score
 │   ├── input.c          console launcher and validated input
-│   └── save.c           save/load and high scores
+│   ├── paths.c          asset and level path resolution
+│   └── save.c           save, continue, and high scores
 ├── include/             matching .h files
 ├── Assets/
 │   ├── sprites/         pixel art
@@ -239,8 +246,10 @@ As of 2 December 2026, the Final Build is playable through Stage 1.
 - [x] Proposal submitted
 - [x] Main game loop, player movement, tile collision, and camera
 - [x] Console launcher and window menu with Continue
-- [ ] Stage 1 content pass: bubbles, walkers, stomp, and towel markers (in progress separately)
-- [x] Goalie boss logic and reachable Stage 1 test arena
+- [x] Stage 1 bubble markers and HUD (74 bubbles)
+- [ ] Stage 1 walker and towel markers
+- [x] Goalie boss logic and automated tests
+- [ ] Goalie runtime arena and toothpaste pickup
 - [ ] Goalie sprite and animations
 - [x] Save, continue, and best-five high scores
 - [ ] Levels 2 and 3 and the ending scene
@@ -248,7 +257,7 @@ As of 2 December 2026, the Final Build is playable through Stage 1.
 - [ ] Music and sound effects
 - [ ] Final report, screenshots, and defense rehearsal
 
-Current limitations: Stage 1 still needs its bubble, walker, and towel markers plus Goalie art. The Goalie arena is a temporary test fixture and will be removed before the final release. Levels 2 and 3, the ending scene, audio, and the clean-PC installer test remain unfinished.
+Current limitations: Stage 1 has bubbles but still needs walker and towel markers plus a runtime Goalie arena/pickup. Goalie art, Levels 2 and 3, the ending scene, audio, and the clean-PC installer test remain unfinished.
 
 ---
 

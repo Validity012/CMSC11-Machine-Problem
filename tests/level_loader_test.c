@@ -89,12 +89,7 @@ static void test_bundled_level(void)
     assert(level_map_load(&map, 1));
     assert(map.width == 128 && map.height == 32);
     assert(map.spawn_column == 2 && map.spawn_row == 13);
-    assert(map.exit_column == 33 && map.exit_row == 29);
-    assert(level_map_at(&map, 119, 9) == 'p');
-    /* The walkway from the left platform to the Goalie arena must be continuous. */
-    for (int column = 66; column < map.width; column++) {
-        assert(level_map_at(&map, column, 11) == '#');
-    }
+    assert(map.exit_column == 81 && map.exit_row == 13);
 
     for (int row = 0; row < map.height; row++) {
         for (int column = 0; column < map.width; column++) {
@@ -102,7 +97,7 @@ static void test_bundled_level(void)
             checksum *= 16777619u;
         }
     }
-    assert((checksum & 0xffffffffu) == 3403681927u);
+    assert((checksum & 0xffffffffu) == 4184557267u);
 
     assert(!level_map_load(&map, 0));
     assert(!level_map_load(&map, 4));
