@@ -12,6 +12,7 @@ typedef enum {
 } GameState;
 
 #define STAGE1_MAX_WALKERS 32
+#define GAME_LEVEL_COUNT 3
 /* A shot lasts 0.8 seconds, with a 0.4 second gap between shots. */
 #define PROJECTILE_SLOTS 3
 
@@ -21,7 +22,8 @@ typedef struct {
     int tiles[LEVEL_MAX_ROWS * LEVEL_MAX_COLUMNS];
     Vector2 stage1_spawn;
     player_t player;
-    int level; /* Saved level number; only Stage 1 is playable. */
+    int level; /* Current level number. */
+    bool exit_latched; /* Prevents retrying an unavailable next level every frame. */
     float elapsed;
     float save_error_timer;
     walker_t walkers[STAGE1_MAX_WALKERS];

@@ -9,6 +9,9 @@
 #define CHUNK1_COLS LEVEL_MAX_COLUMNS
 
 void stage1_library_init(int *tiles_out, Vector2 *spawn_out);
+bool stage1_library_load(int level, int *tiles_out, Vector2 *spawn_out);
+bool stage1_library_player_at_exit(const player_t *p);
+int stage1_library_get_level(void);
 void stage1_library_render(const player_t *p);
 void stage1_library_cleanup(void);
 void stage1_library_reset(void);

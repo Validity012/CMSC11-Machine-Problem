@@ -9,15 +9,37 @@
 
 static int *level_collision_grid = NULL;
 static level_map_t current_map;
+static int current_level = 0;
 static Camera2D camera = { 0 };
-static Vector2 first_fan_pos = { 4.0f * TILE_SIZE, 12.0f * TILE_SIZE };
+static Vector2 first_fan_pos = { 0.0f, 0.0f };
 
+/* Load the art assets once, then bring in Stage 1. */
 void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
     library_tiles_init();
     library_hazards_init();
     library_pillars_init();
     player_lee_init();
 
+    if (!stage1_library_load(1, tiles_out, spawn_out)) {
+        TraceLog(LOG_ERROR, "STAGE 1: Failed to load level1.txt");
+    }
+}
+
+/* Load one level file and rebuild its collision, camera, hazards, and props. */
+bool stage1_library_load(int level, int *tiles_out, Vector2 *spawn_out) {
+    if (tiles_out == NULL || spawn_out == NULL || level < 1) {
+        return false;
+    }
+
+    level_map_t next_map;
+    if (!level_map_load(&next_map, level)) {
+        return false;
+    }
+
+    library_hazards_clear();
+    library_pillars_clear();
+    current_map = next_map;
+    current_level = level;
     level_collision_grid = tiles_out;
 
     // Setup camera FIRST so zoom is never 0.0f
@@ -30,29 +52,25 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
     camera.target   = (Vector2){ screen_w * 0.5f / camera.zoom, chunk_h * 0.5f };
     camera.rotation = 0.0f;
 
-    if (!level_map_load(&current_map, 1)) {
-        TraceLog(LOG_ERROR, "STAGE 1: Failed to load level1.txt");
-        return;
-    }
-
     *spawn_out = (Vector2){
         (float)(current_map.spawn_column * TILE_SIZE),
         (float)((current_map.spawn_row + 1) * TILE_SIZE - PLAYER_HEIGHT)
     };
 
-    // Start vertically centered on Chunk 1 (equal top & bottom borders) and clamped to the far-left wall
+    // Start vertically centered on the first chunk and clamp to the far-left wall.
     int spawn_chunk   = current_map.spawn_row / 16;
     float half_view_w = (screen_w * 0.5f) / camera.zoom;
     camera.target.x   = (spawn_out->x < half_view_w) ? half_view_w : spawn_out->x;
     camera.target.y   = (spawn_chunk * 16.0f + 8.0f) * TILE_SIZE;
 
-    // Clear collision array first
+    // Clear collision array first.
     int total_tiles = current_map.width * current_map.height;
     for (int i = 0; i < total_tiles; i++) {
         tiles_out[i] = TILE_EMPTY;
     }
 
-    // Build collisions & spawn entities from level1.txt
+    // Build collisions and spawn entities from the level file.
+    first_fan_pos = (Vector2){ 0.0f, 0.0f };
     for (int r = 0; r < current_map.height; r++) {
         for (int c = 0; c < current_map.width; c++) {
             char ch = level_map_at(&current_map, c, r);
@@ -82,7 +100,7 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
                 continue;
             }
 
-            // 2. Spawn dynamic hazards & props
+            // 2. Spawn dynamic hazards and props
             if (ch == 'F') {
                 first_fan_pos = (Vector2){ (float)(c * TILE_SIZE), (float)(r * TILE_SIZE) };
                 hazard_spawn_fan(c, r);
@@ -104,11 +122,19 @@ void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
             }
         }
     }
+
+    return true;
 }
 
 bool stage1_library_update(player_t *p, float dt) {
     library_tiles_update(dt);
     library_hazards_update((Vector2){ p->x, p->y }, dt);
+
+    Vector2 player_center = {
+        p->x + PLAYER_WIDTH * 0.5f,
+        p->y + PLAYER_HEIGHT * 0.5f
+    };
+    player_apply_wind(p, library_hazards_wind_force(player_center), dt);
     player_lee_update(p, dt);
 
     // --- TEMP PLAYTEST SHORTCUT: Hold F2 to fly, or F3 + Left-Click to teleport ---
@@ -224,6 +250,26 @@ int stage1_library_get_width(void) {
 
 int stage1_library_get_height(void) {
     return current_map.height > 0 ? current_map.height : 32;
+}
+
+int stage1_library_get_level(void) {
+    return current_level;
+}
+
+bool stage1_library_player_at_exit(const player_t *p) {
+    int left   = (int)floorf(p->x / TILE_SIZE);
+    int right  = (int)floorf((p->x + PLAYER_WIDTH - 0.01f) / TILE_SIZE);
+    int top    = (int)floorf(p->y / TILE_SIZE);
+    int bottom = (int)floorf((p->y + PLAYER_HEIGHT - 0.01f) / TILE_SIZE);
+
+    for (int row = top; row <= bottom; row++) {
+        for (int col = left; col <= right; col++) {
+            if (level_map_at(&current_map, col, row) == 'E') {
+                return true;
+            }
+        }
+    }
+    return false;
 }
 
 void stage1_library_reset(void) {

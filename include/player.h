@@ -1,6 +1,7 @@
 #ifndef PLAYER_H
 #define PLAYER_H
 
+#include "raylib.h"
 #include <stdbool.h>
 
 /* Tile constants. Move these to level.h once level.c owns the tile map. */
@@ -50,9 +51,12 @@ typedef struct {
     int bubbles;
     float shoot_cooldown;
     float invulnerable_timer;
+    Vector2 wind_force; /* One-frame external wind acceleration. */
 } player_t;
 
 void player_init(player_t *p, float x, float y);
+void player_enter_level(player_t *p, float x, float y);
+void player_apply_wind(player_t *p, Vector2 wind, float dt);
 void player_read_input(player_input_t *in);
 void player_update(player_t *p, const player_input_t *in, const int *tiles,
                    int cols, int rows, float dt);

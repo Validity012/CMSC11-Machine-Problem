@@ -112,6 +112,28 @@ if(BUILD_TESTING)
     )
     add_test(NAME level_loader COMMAND level_loader_test)
 
+    add_executable(library_wind_test tests/library_wind_test.c src/library_hazards.c src/player.c)
+    target_include_directories(library_wind_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(library_wind_test PRIVATE raylib)
+    target_compile_definitions(library_wind_test PRIVATE
+        PLATFORM_DESKTOP
+        ASSETS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/Assets/"
+    )
+    add_test(NAME library_wind COMMAND library_wind_test)
+
+    add_executable(level_transition_test tests/level_transition_test.c
+        src/stage1_library.c src/library_tiles.c src/library_hazards.c
+        src/library_pillars.c src/player_lee.c src/level_loader.c
+        src/paths.c src/player.c)
+    target_include_directories(level_transition_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(level_transition_test PRIVATE raylib)
+    target_compile_definitions(level_transition_test PRIVATE
+        PLATFORM_DESKTOP
+        ASSETS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/Assets/"
+        LEVELS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/levels/"
+    )
+    add_test(NAME level_transition COMMAND level_transition_test)
+
     add_executable(save_test tests/save_test.c src/save.c)
     target_include_directories(save_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(save_test PRIVATE raylib)

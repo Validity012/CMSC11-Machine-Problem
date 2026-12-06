@@ -19,6 +19,7 @@ void hazard_spawn_ceiling_fan(int col, int row);
 void hazard_spawn_book(int col, int row, float delay_offset);
 void hazard_spawn_ball(int col, int row, BallMode mode, float dir_x);
 void library_hazards_update(Vector2 player_pos, float dt);
+Vector2 library_hazards_wind_force(Vector2 player_center);
 void library_hazards_render(void);
 bool library_hazards_check_player_hit(Rectangle player_hitbox);
 void library_hazards_cleanup(void);
