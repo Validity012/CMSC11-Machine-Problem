@@ -6,8 +6,8 @@ DefaultGroupName=Lee Go!
 DisableProgramGroupPage=yes
 OutputDir=..\dist
 OutputBaseFilename=LeeGoSetup
-ArchitecturesAllowed=x64
-ArchitecturesInstallIn64BitMode=x64
+ArchitecturesAllowed=x64compatible
+ArchitecturesInstallIn64BitMode=x64compatible
 UninstallDisplayIcon={app}\CMSC11-Machine-Problem.exe
 
 [Files]

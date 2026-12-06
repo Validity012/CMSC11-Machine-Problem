@@ -94,6 +94,15 @@ if(BUILD_TESTING)
     target_link_libraries(goalie_test PRIVATE raylib)
     add_test(NAME goalie COMMAND goalie_test)
 
+    add_executable(library_pillars_test tests/library_pillars_test.c src/library_pillars.c)
+    target_include_directories(library_pillars_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(library_pillars_test PRIVATE raylib)
+    target_compile_definitions(library_pillars_test PRIVATE
+        PLATFORM_DESKTOP
+        ASSETS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/Assets/"
+    )
+    add_test(NAME library_pillars COMMAND library_pillars_test)
+
     add_executable(level_loader_test tests/level_loader_test.c src/level_loader.c src/paths.c)
     target_include_directories(level_loader_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(level_loader_test PRIVATE raylib)
