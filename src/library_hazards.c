@@ -11,6 +11,7 @@
 #define CFAN_SPIN_SPEED     180.0f  // Degrees per second (2x speed, full 360 spin every 2.0s)
 #define WIND_FRAMES         4       // 4-frame horizontal sprite sheet in wind.png
 #define WIND_REACH_TILES    4.0f    // How far the wind stream extends from each fan
+#define WIND_FORCE          480.0f  // Player acceleration while inside a wind stream
 
 typedef struct {
     bool active;
@@ -78,6 +79,8 @@ void library_hazards_clear(void) {
     for (int i = 0; i < MAX_HAZARD_BALLS; i++)  balls[i].active = false;
     fan_count = 0;
     ceiling_fan_count = 0;
+    wind_frame = 0;
+    wind_timer = 0.0f;
 }
 
 void hazard_spawn_fan(int col, int row) {
@@ -127,6 +130,49 @@ void hazard_spawn_ball(int col, int row, BallMode mode, float dir_x) {
             return;
         }
     }
+}
+
+/* Return the combined wind acceleration at the player's center. */
+Vector2 library_hazards_wind_force(Vector2 player_center) {
+    Vector2 force = { 0.0f, 0.0f };
+    float fan_w  = (float)TILE_SIZE * 1.25f;
+    float wind_w = (float)TILE_SIZE * WIND_REACH_TILES;
+    float wind_h = (float)TILE_SIZE * 1.15f;
+
+    for (int i = 0; i < fan_count; i++) {
+        Vector2 fp = fans[i];
+        float left = fp.x + fan_w * 0.85f;
+        float top  = fp.y + ((float)PLAYER_HEIGHT - wind_h) * 0.35f;
+        if (player_center.x >= left && player_center.x <= left + wind_w &&
+            player_center.y >= top && player_center.y <= top + wind_h) {
+            force.x += WIND_FORCE;
+        }
+    }
+
+    float cwind_w = (float)TILE_SIZE * WIND_REACH_TILES;
+    float cwind_h = (float)TILE_SIZE * 1.1f;
+    for (int i = 0; i < ceiling_fan_count; i++) {
+        CeilingFan *cf = &ceiling_fans[i];
+        float center_x = cf->pos.x + (float)TILE_SIZE * 0.5f;
+        float center_y = cf->pos.y + (float)TILE_SIZE * 0.5f;
+        float radians = cf->angle * DEG2RAD;
+        float dx = player_center.x - center_x;
+        float dy = player_center.y - center_y;
+        float local_x = dx * cosf(radians) + dy * sinf(radians);
+        float local_y = -dx * sinf(radians) + dy * cosf(radians);
+        if (local_x >= 0.0f && local_x <= cwind_w &&
+            fabsf(local_y) <= cwind_h * 0.5f) {
+            force.x += cosf(radians) * WIND_FORCE;
+            force.y += sinf(radians) * WIND_FORCE;
+        }
+    }
+
+    float length = sqrtf(force.x * force.x + force.y * force.y);
+    if (length > WIND_FORCE) {
+        force.x = force.x / length * WIND_FORCE;
+        force.y = force.y / length * WIND_FORCE;
+    }
+    return force;
 }
 
 void library_hazards_update(Vector2 player_pos, float dt) {

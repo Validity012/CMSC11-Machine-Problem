@@ -22,6 +22,8 @@
 #define CLIMB_SPEED 120.0f
 #define SHOOT_COOLDOWN 0.4f
 #define INVULNERABLE_TIME 1.5f
+#define WIND_SPEED 210.0f
+#define WIND_ACCEL 3200.0f
 #define EDGE_EPSILON 0.01f
 
 /*
@@ -211,6 +213,47 @@ void player_init(player_t *p, float x, float y)
     p->bubbles = 0;
     p->shoot_cooldown = 0.0f;
     p->invulnerable_timer = 0.0f;
+    p->wind_force = (Vector2){ 0.0f, 0.0f };
+}
+
+/*
+ * Purpose: Put Lee at a new level spawn without resetting run progress.
+ * Parameters: p (by address, modified), x, y (by value)
+ * Returns: nothing
+ */
+void player_enter_level(player_t *p, float x, float y)
+{
+    p->x = x;
+    p->y = y;
+    p->vx = 0.0f;
+    p->vy = 0.0f;
+    p->facing = 1;
+    p->on_ground = false;
+    p->climbing = false;
+    p->running = false;
+    p->gliding = false;
+    p->stomping = false;
+    p->shot_fired = false;
+    p->shoot_cooldown = 0.0f;
+    p->invulnerable_timer = 0.0f;
+    p->wind_force = (Vector2){ 0.0f, 0.0f };
+}
+
+/*
+ * Purpose: Apply a wind acceleration for one frame. Wind cannot move Lee
+ *          while he is climbing or stomping.
+ * Parameters: p (by address, modified), wind (pixels per second squared),
+ *             dt (by value)
+ * Returns: nothing
+ */
+void player_apply_wind(player_t *p, Vector2 wind, float dt)
+{
+    (void)dt;
+    if (p->climbing || p->stomping) {
+        p->wind_force = (Vector2){ 0.0f, 0.0f };
+        return;
+    }
+    p->wind_force = wind;
 }
 
 /*
@@ -314,6 +357,12 @@ void player_update(player_t *p, const player_input_t *in, const int *tiles,
                 p->vy = max_fall;
             }
         }
+
+        if (p->wind_force.x != 0.0f) {
+            float target = p->wind_force.x > 0.0f ? WIND_SPEED : -WIND_SPEED;
+            p->vx = approach(p->vx, target, WIND_ACCEL * dt);
+        }
+        p->vy += p->wind_force.y * dt;
     }
 
     /* Shooting needs the toothpaste and a finished cooldown. */

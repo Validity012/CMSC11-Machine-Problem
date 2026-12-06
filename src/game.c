@@ -121,10 +121,10 @@ static void prepare_run(game_t *game, const save_data_t *saved) {
     player_t *player = &game->player;
     player_init(player, game->stage1_spawn.x, game->stage1_spawn.y);
     spawn_stage_objects(game);
-    game->level = 1;
+    game->level = stage1_library_get_level();
     game->elapsed = 0.0f;
+    game->exit_latched = false;
     if (saved != NULL) {
-        game->level = saved->level;
         game->elapsed = saved->elapsed;
         player->hearts = saved->hearts;
         player->lives = saved->lives;
@@ -135,11 +135,26 @@ static void prepare_run(game_t *game, const save_data_t *saved) {
     }
 }
 
+/* Load the next level and keep the run's hearts, lives, bubbles, and items. */
+static bool game_load_level(game_t *game, int level) {
+    if (level < 1 || level > GAME_LEVEL_COUNT) {
+        return false;
+    }
+    if (!stage1_library_load(level, game->tiles, &game->stage1_spawn)) {
+        return false;
+    }
+    game->level = level;
+    game->exit_latched = false;
+    spawn_stage_objects(game);
+    player_enter_level(&game->player, game->stage1_spawn.x, game->stage1_spawn.y);
+    return true;
+}
+
 /* Save the run's progress, not its position or the enemies' state. */
 static bool save_run(const game_t *game) {
     const player_t *player = &game->player;
     const save_data_t saved = {
-        .level = 1,
+        .level = game->level,
         .hearts = player->hearts,
         .lives = player->lives,
         .bubbles = player->bubbles,
@@ -167,6 +182,12 @@ void game_init(game_t *game, bool continue_saved) {
     if (!continue_saved) {
         clear_saved_run();
     }
+    if (resumed && saved.level != stage1_library_get_level()) {
+        if (!stage1_library_load(saved.level, game->tiles, &game->stage1_spawn)) {
+            TraceLog(LOG_WARNING, "Saved level %d is unavailable; using level 1.",
+                     saved.level);
+        }
+    }
     prepare_run(game, resumed ? &saved : NULL);
     if (resumed) {
         game->current_state = STATE_GAMEPLAY;
@@ -192,6 +213,13 @@ void game_update(game_t *game) {
                 }
                 stage1_library_cleanup();
                 stage1_library_init(game->tiles, &game->stage1_spawn);
+                if (continuing && saved.level != stage1_library_get_level() &&
+                    !stage1_library_load(saved.level, game->tiles,
+                                         &game->stage1_spawn)) {
+                    TraceLog(LOG_WARNING,
+                             "Saved level %d is unavailable; using level 1.",
+                             saved.level);
+                }
                 prepare_run(game, continuing ? &saved : NULL);
                 game->current_state = STATE_GAMEPLAY;
             } else if (action == MENU_EXIT) {
@@ -267,6 +295,21 @@ void game_update(game_t *game) {
                 show_menu(game);
             } else if (player->lives < prev_lives) {
                 stage1_library_reset();
+            }
+
+            if (stage1_library_player_at_exit(player)) {
+                if (!game->exit_latched) {
+                    game->exit_latched = true;
+                    if (game->level < GAME_LEVEL_COUNT) {
+                        if (!game_load_level(game, game->level + 1)) {
+                            TraceLog(LOG_WARNING,
+                                     "Level %d is not available yet.",
+                                     game->level + 1);
+                        }
+                    }
+                }
+            } else {
+                game->exit_latched = false;
             }
             break;
         }
