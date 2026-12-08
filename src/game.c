@@ -1,4 +1,5 @@
 #include "game.h"
+#include "audio.h"
 #include "menu.h"
 #include "paths.h"
 #include "bubble.h"
@@ -172,6 +173,7 @@ static bool save_run(const game_t *game) {
 
 /* Load Stage 1 and either resume the launcher save or open the menu. */
 void game_init(game_t *game, bool continue_saved) {
+    audio_init();
     game->exit_requested = false;
     game->save_error_timer = 0.0f;
     game->bubble_texture = LoadTexture(asset_path("sprites/collectible/bubble.png"));
@@ -198,6 +200,7 @@ void game_init(game_t *game, bool continue_saved) {
 
 /* Handle the menu or advance the player, enemies, and hazards one frame. */
 void game_update(game_t *game) {
+    audio_update();
     switch (game->current_state) {
         case STATE_MENU: {
             MenuAction action = update_menu();
@@ -387,4 +390,5 @@ void game_cleanup(game_t *game) {
     }
     UnloadTexture(game->bubble_texture);
     stage1_library_cleanup();
+    audio_cleanup();
 }
