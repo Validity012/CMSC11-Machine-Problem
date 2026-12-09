@@ -1,4 +1,5 @@
 #include "library_hazards.h"
+#include "paths.h"
 #include "stage1_library.h" // For TILE_SIZE, PLAYER_HEIGHT
 #include <math.h>
 
@@ -66,11 +67,11 @@ static float random_book_gravity(void) {
 }
 
 void library_hazards_init(void) {
-    tex_book        = LoadTexture(ASSETS_PATH "sprites/block/book.png");
-    tex_ball        = LoadTexture(ASSETS_PATH "sprites/block/ball.png");
-    tex_fan         = LoadTexture(ASSETS_PATH "sprites/block/fan.png");
-    tex_ceiling_fan = LoadTexture(ASSETS_PATH "sprites/block/ceiling_fan.png");
-    tex_wind        = LoadTexture(ASSETS_PATH "sprites/effects/wind.png");
+    tex_book        = LoadTexture(asset_path("sprites/block/book.png"));
+    tex_ball        = LoadTexture(asset_path("sprites/block/ball.png"));
+    tex_fan         = LoadTexture(asset_path("sprites/block/fan.png"));
+    tex_ceiling_fan = LoadTexture(asset_path("sprites/block/ceiling_fan.png"));
+    tex_wind        = LoadTexture(asset_path("sprites/effects/wind.png"));
     library_hazards_clear();
 }
 

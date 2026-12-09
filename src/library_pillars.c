@@ -1,4 +1,5 @@
 #include "library_pillars.h"
+#include "paths.h"
 #include "stage1_library.h"
 #include <stddef.h>
 
@@ -20,7 +21,7 @@ static void set_pillar_grid_collision(int *tiles_out, int map_w, int map_h, int 
 }
 
 void library_pillars_init(void) {
-    tex_pillar = LoadTexture(ASSETS_PATH "sprites/block/pillar.png");
+    tex_pillar = LoadTexture(asset_path("sprites/block/pillar.png"));
     library_pillars_clear();
 }
 
