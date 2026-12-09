@@ -49,6 +49,7 @@ set(PROJECT_SOURCES
     src/projectile.c
     src/save.c
     src/stage1_library.c
+    src/ui.c
 )
 
 add_executable(CMSC11-Machine-Problem ${PROJECT_SOURCES})
