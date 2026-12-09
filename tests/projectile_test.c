@@ -2,6 +2,7 @@
 
 #undef NDEBUG
 #include <assert.h>
+#include <stddef.h>
 
 /* A player must touch the pickup before pressing shoot can fire a shot. */
 static void test_pickup_and_cooldown(void)
@@ -32,11 +33,12 @@ static void test_wall_shields_walker(void)
     player_init(&lee, 32.0f, 16.0f);
     projectile_t shot;
     projectile_fire(&shot, &lee);
+    assert(projectile_is_active(&shot));
 
     projectile_update(&shot, tiles, 8, 4, &walker, 1, 0.05f);
     assert(shot.remaining > 0.0f && shot.position.x > 54.0f && shot.position.x < 96.0f);
     projectile_update(&shot, tiles, 8, 4, &walker, 1, 0.30f);
-    assert(shot.remaining == 0.0f && shot.position.x == 96.0f);
+    assert(!projectile_is_active(&shot) && shot.position.x == 96.0f);
     assert(walker.alive);
 }
 
@@ -100,6 +102,17 @@ static void test_moving_walker_near_range_limit(void)
     assert(!walker.alive && shot.position.x < 78.0f && shot.remaining == 0.0f);
 }
 
+/* Helper and NULL checks do not crash on empty/invalid inputs. */
+static void test_active_helper_and_null_guards(void)
+{
+    projectile_t inactive = { 0 };
+    assert(!projectile_is_active(&inactive));
+    assert(!projectile_is_active(NULL));
+    projectile_pick_up_toothpaste(NULL, (Vector2){ 0.0f, 0.0f });
+    projectile_fire(NULL, NULL);
+    projectile_update(NULL, NULL, 0, 0, NULL, 0, 0.1f);
+}
+
 /* Run the projectile checks without opening the game window. */
 int main(void)
 {
@@ -108,5 +121,6 @@ int main(void)
     test_left_shot_hits_nearest();
     test_shot_runs_out_of_range();
     test_moving_walker_near_range_limit();
+    test_active_helper_and_null_guards();
     return 0;
 }
