@@ -12,11 +12,11 @@ static void test_level_transition(void)
 {
     int tiles[LEVEL_MAX_ROWS * LEVEL_MAX_COLUMNS];
     Vector2 spawn;
-    const int widths[] = { 128, 96, 128 };
+    const int widths[] = { 128, 117, 128 };
     const int heights[] = { 32, 20, 32 };
-    const int starts[] = { 2, 3, 2 };
-    const int exits[] = { 81, 90, 124 };
-    const int marker_rows[] = { 13, 17, 13 };
+    const int starts[] = { 2, 2, 2 };
+    const int exits[] = { 81, 116, 124 };
+    const int marker_rows[] = { 13, 14, 13 };
     player_t player;
 
     for (int level = 1; level <= 3; level++) {

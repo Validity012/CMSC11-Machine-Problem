@@ -18,6 +18,41 @@ static void test_library_patrol(void)
     assert(game.walkers[0].right == 83 * TILE_SIZE);
 }
 
+/* The Hallway keeps both walkers on multi-tile lanes and its 15+3 bubbles. */
+static void test_hallway_patrols(void)
+{
+    static game_t game;
+    memset(&game, 0, sizeof game);
+
+    Vector2 spawn;
+    assert(stage1_library_load(2, game.tiles, &spawn));
+    game_spawn_encounters(&game, true);
+
+    assert(spawn.x == 2 * TILE_SIZE);
+    assert(spawn.y == 15 * TILE_SIZE - PLAYER_HEIGHT);
+    assert(game.walker_count == 2);
+    assert(game.walkers[0].alive && game.walkers[1].alive);
+    /* Row-major scan puts the row-12 lookout patrol first. */
+    assert(game.walkers[0].left == 66 * TILE_SIZE);
+    assert(game.walkers[0].right == 72 * TILE_SIZE);
+    assert(game.walkers[1].left == 50 * TILE_SIZE);
+    assert(game.walkers[1].right == 53 * TILE_SIZE);
+    assert(game.walkers[0].right - game.walkers[0].left >= TILE_SIZE);
+    assert(game.walkers[1].right - game.walkers[1].left >= TILE_SIZE);
+
+    assert(game.bubble_count == 18);
+    assert(game.toothpaste_placed);
+    assert(game.toothpaste_position.x == 114 * TILE_SIZE);
+    assert(game.toothpaste_position.y == 14 * TILE_SIZE);
+    assert(!game.towel_placed);
+    assert(!game.soap_placed);
+    assert(!game.goalie_placed);
+
+    player_t player;
+    player_init(&player, 116.0f * TILE_SIZE, 14.0f * TILE_SIZE);
+    assert(stage1_library_player_at_exit(&player));
+}
+
 /* A life loss must restore the fight without erasing run progress. */
 static void test_encounter_reset(void)
 {
@@ -71,6 +106,7 @@ static void test_encounter_reset(void)
 int main(void)
 {
     test_library_patrol();
+    test_hallway_patrols();
     test_encounter_reset();
     return 0;
 }
