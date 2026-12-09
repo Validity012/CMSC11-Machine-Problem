@@ -5,6 +5,19 @@
 #include <assert.h>
 #include <string.h>
 
+/* The Library walker must turn at the final pillar from its first spawn. */
+static void test_library_patrol(void)
+{
+    static game_t game;
+    Vector2 spawn;
+
+    assert(stage1_library_load(1, game.tiles, &spawn));
+    game_spawn_encounters(&game, true);
+    assert(game.walker_count == 1);
+    assert(game.walkers[0].left == 71 * TILE_SIZE);
+    assert(game.walkers[0].right == 83 * TILE_SIZE);
+}
+
 /* A life loss must restore the fight without erasing run progress. */
 static void test_encounter_reset(void)
 {
@@ -57,6 +70,7 @@ static void test_encounter_reset(void)
 
 int main(void)
 {
+    test_library_patrol();
     test_encounter_reset();
     return 0;
 }
