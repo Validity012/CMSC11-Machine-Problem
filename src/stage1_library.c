@@ -13,6 +13,22 @@ static int current_level = 0;
 static Camera2D camera = { 0 };
 static Vector2 first_fan_pos = { 0.0f, 0.0f };
 
+/* Bring a map's dynamic hazards back to their original positions. */
+static void spawn_library_hazard(char tile, int col, int row) {
+    if (tile == 'F') {
+        first_fan_pos = (Vector2){ (float)(col * TILE_SIZE), (float)(row * TILE_SIZE) };
+        hazard_spawn_fan(col, row);
+    } else if (tile == 'f') {
+        hazard_spawn_ceiling_fan(col, row);
+    } else if (tile == 'D' || tile == 'd') {
+        hazard_spawn_book(col, row, (col % 4) * 0.35f);
+    } else if (tile == 'O') {
+        hazard_spawn_ball(col, row, BALL_MODE_FALLING, 0.0f);
+    } else if (tile == 'R' || tile == 'Q') {
+        hazard_spawn_ball(col, row, BALL_MODE_ROLLING, tile == 'R' ? 1.0f : 0.0f);
+    }
+}
+
 /* Load the art assets once, then bring in Stage 1. */
 void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
     library_tiles_init();
@@ -100,26 +116,13 @@ bool stage1_library_load(int level, int *tiles_out, Vector2 *spawn_out) {
                 continue;
             }
 
-            // 2. Spawn dynamic hazards and props
-            if (ch == 'F') {
-                first_fan_pos = (Vector2){ (float)(c * TILE_SIZE), (float)(r * TILE_SIZE) };
-                hazard_spawn_fan(c, r);
-            } else if (ch == 'f') {
-                hazard_spawn_ceiling_fan(c, r);
-            } else if (ch == 'D') {
-                hazard_spawn_book(c, r, (c % 4) * 0.35f);
-            } else if (ch == 'd') {
+            // Falling books on shelves leave a solid tile; pillars are static.
+            if (ch == 'd') {
                 tiles_out[r * current_map.width + c] = TILE_SOLID;
-                hazard_spawn_book(c, r, (c % 4) * 0.35f);
-            } else if (ch == 'O') {
-                hazard_spawn_ball(c, r, BALL_MODE_FALLING, 0.0f);
-            } else if (ch == 'R') {
-                hazard_spawn_ball(c, r, BALL_MODE_ROLLING, 1.0f);
-            } else if (ch == 'Q') {
-                hazard_spawn_ball(c, r, BALL_MODE_ROLLING, 0.0f); // At rest (stationary)
             } else if (ch == 'P') {
                 library_pillar_spawn(c, r, 1);
             }
+            spawn_library_hazard(ch, c, r);
         }
     }
 
@@ -136,22 +139,6 @@ bool stage1_library_update(player_t *p, float dt) {
     };
     player_apply_wind(p, library_hazards_wind_force(player_center), dt);
     player_lee_update(p, dt);
-
-    // --- TEMP PLAYTEST SHORTCUT: Hold F2 to fly, or F3 + Left-Click to teleport ---
-    if (IsKeyDown(KEY_F2)) {
-        p->vy = 0.0f;
-        if (IsKeyDown(KEY_W) || IsKeyDown(KEY_UP))    p->y -= 450.0f * dt;
-        if (IsKeyDown(KEY_S) || IsKeyDown(KEY_DOWN))  p->y += 450.0f * dt;
-        if (IsKeyDown(KEY_A) || IsKeyDown(KEY_LEFT))  p->x -= 450.0f * dt;
-        if (IsKeyDown(KEY_D) || IsKeyDown(KEY_RIGHT)) p->x += 450.0f * dt;
-    }
-    if (IsKeyDown(KEY_F3) && IsMouseButtonPressed(MOUSE_LEFT_BUTTON)) {
-        Vector2 world_mouse = GetScreenToWorld2D(GetMousePosition(), camera);
-        p->x = world_mouse.x - PLAYER_WIDTH * 0.5f;
-        p->y = world_mouse.y - PLAYER_HEIGHT * 0.5f;
-        p->vy = 0.0f;
-    }
-    // -----------------------------------------------------------------------------
 
     Rectangle hitbox = { p->x, p->y, PLAYER_WIDTH, PLAYER_HEIGHT };
     library_pillars_update(p, dt, level_collision_grid, current_map.width, current_map.height);
@@ -272,6 +259,13 @@ bool stage1_library_player_at_exit(const player_t *p) {
     return false;
 }
 
+/* Rebuild hazards from the loaded map without reading the file again. */
 void stage1_library_reset(void) {
+    library_hazards_clear();
+    for (int row = 0; row < current_map.height; row++) {
+        for (int col = 0; col < current_map.width; col++) {
+            spawn_library_hazard(level_map_at(&current_map, col, row), col, row);
+        }
+    }
     library_pillars_reset(level_collision_grid, current_map.width, current_map.height);
 }
