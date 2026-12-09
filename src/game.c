@@ -206,8 +206,8 @@ static const char *hud_objective(const game_t *game) {
     // Floor 3 combines the boss and soap objectives until both are done.
     if (game->goalie_placed && game->goalie.alive) {
         return game->player.has_soap
-            ? "Defeat the Goalie"
-            : "Defeat the Goalie and find the soap";
+            ? "Defeat the Professor"
+            : "Defeat the Professor and find the soap";
     }
     return game->player.has_soap ? "Reach the bath" : "Find the soap";
 }

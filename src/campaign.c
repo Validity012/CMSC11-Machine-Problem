@@ -5,7 +5,7 @@
 /*
  * Purpose: Decide what touching a floor exit means.
  * Parameters: level (by value) is the floor number; progress (by address)
- * holds the items Lee has and the Goalie's state.
+ * holds the items Lee has and the Professor's state.
  * Returns: BLOCKED, NEXT_LEVEL, or WIN.
  */
 campaign_exit_t campaign_check_exit(int level, const campaign_progress_t *progress)
@@ -65,10 +65,10 @@ const char *campaign_exit_hint(int level, const campaign_progress_t *progress)
             return "The bath is locked: find the soap.";
         }
         if (!progress->goalie_placed) {
-            return "The bath is locked: the Goalie did not appear.";
+            return "The bath is locked: the Professor did not appear.";
         }
         if (progress->goalie_alive) {
-            return "The bath is locked: defeat the Goalie.";
+            return "The bath is locked: defeat the Professor.";
         }
     }
 

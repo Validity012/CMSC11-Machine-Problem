@@ -666,7 +666,7 @@ void goalie_take_player_shots(goalie_t *boss, projectile_t *shots, int shot_coun
 
 /*
  * Purpose: Provide a short telegraph string for the HUD during warnings,
- *          attacks, and the open toothpaste recovery window.
+ *          attacks, and recovery.
  * Parameters: boss (by address, read only).
  * Returns: static read-only telegraph string (empty string if none).
  */
@@ -677,7 +677,7 @@ const char *goalie_get_telegraph(const goalie_t *boss)
     }
 
     if (boss->phase == GOALIE_PHASE_RECOVERY) {
-        return "OPEN: SHOOT!";
+        return "PROFESSOR RECOVERING";
     }
     if (boss->phase != GOALIE_PHASE_WARNING && boss->phase != GOALIE_PHASE_ATTACK) {
         return "";

@@ -402,7 +402,8 @@ void ui_draw_game_over(int level, float run_time, int bubbles)
 
     DrawRectangle(354, 326, 544, 2, INK_COLOR);
     draw_action_row(354, 345, 550, 49, "Retry from Floor 1");
-    DrawText("Return to main menu", 406, 420, 22, INK_COLOR);
+    DrawText("ENTER", 831, 363, 14, PAPER_COLOR);
+    draw_key_hint(354, 410, "Esc", "Return to main menu", PAPER_COLOR, INK_COLOR);
     DrawText("No high score is added for a run that did not reach the bath.",
              354, 482, 13, INK_COLOR);
     DrawText("Continue remains available only if a save exists.",
@@ -414,42 +415,57 @@ void ui_draw_game_over(int level, float run_time, int bubbles)
 /* Tile the room and draw solo Lee in the tub with the run's bath items. */
 static void draw_bath_scene(void)
 {
-    /* Ceramic wall and the wooden shelf that holds the towel. */
+    const Color grout = { 183, 208, 203, 255 };
+    const Color floor = { 159, 192, 186, 255 };
+    const Color rim_shadow = { 83, 119, 117, 255 };
+    const Color enamel = { 232, 238, 219, 255 };
+    const Color basin = { 127, 181, 190, 255 };
+
     DrawRectangle(0, 0, CANVAS_WIDTH, CANVAS_HEIGHT, CERAMIC_COLOR);
-    for (int y = 0; y < 480; y += 80) {
-        DrawRectangle(0, y, CANVAS_WIDTH, 2, Fade(WOOD_COLOR, 0.18f));
+    for (int y = 0; y < 456; y += 128) {
+        DrawRectangle(0, y, CANVAS_WIDTH, 4, grout);
     }
-    for (int x = 0; x < CANVAS_WIDTH; x += 80) {
-        DrawRectangle(x, 0, 2, 480, Fade(WOOD_COLOR, 0.18f));
+    for (int x = 4; x < CANVAS_WIDTH; x += 128) {
+        DrawRectangle(x, 0, 4, 456, grout);
     }
-    DrawRectangle(820, 300, 260, 14, WOOD_COLOR);
-    DrawRectangle(820, 314, 260, 6, Fade(INK_COLOR, 0.28f));
+    DrawRectangle(0, 456, CANVAS_WIDTH, 264, floor);
+    DrawRectangle(0, 452, CANVAS_WIDTH, 8, rim_shadow);
+
+    DrawRectangle(832, 194, 180, 12, rim_shadow);
+    DrawRectangle(832, 186, 180, 8, enamel);
     if (ui_art.towel.id != 0) {
-        DrawTextureEx(ui_art.towel, (Vector2){ 890, 218 }, 0.0f, 2.0f, WHITE);
+        DrawTextureEx(ui_art.towel, (Vector2){ 862, 115 }, 0.0f, 2.0f, WHITE);
     }
 
-    /* Tub body, then Lee, then the water hides everything below his chest. */
-    draw_box(190, 330, 900, 220, CERAMIC_COLOR, INK_COLOR);
+    DrawEllipse(640, 500, 380, 21, Fade(rim_shadow, 0.38f));
+    DrawRectangle(363, 476, 32, 29, rim_shadow);
+    DrawRectangle(885, 476, 32, 29, rim_shadow);
+    DrawRectangleRounded((Rectangle){ 260, 350, 760, 150 }, 0.7f, 8, rim_shadow);
+    DrawRectangleRounded((Rectangle){ 268, 350, 744, 140 }, 0.7f, 8, enamel);
+    DrawRectangleRounded((Rectangle){ 292, 350, 696, 125 }, 0.62f, 8,
+                         (Color){ 207, 223, 213, 255 });
+
+    DrawRectangleRounded((Rectangle){ 244, 310, 792, 84 }, 1.0f, 10, rim_shadow);
+    DrawRectangleRounded((Rectangle){ 252, 310, 776, 75 }, 1.0f, 10, enamel);
+    DrawRectangleRounded((Rectangle){ 272, 322, 736, 49 }, 1.0f, 10, basin);
+    DrawRectangle(308, 336, 132, 4, WATER_COLOR);
+    DrawRectangle(738, 349, 136, 4, WATER_COLOR);
+
     if (ui_art.lee.id != 0) {
-        DrawTextureEx(ui_art.lee, (Vector2){ 580, 235 }, 0.0f, 3.0f, WHITE);
+        const Rectangle src = { 0, 0, (float)ui_art.lee.width,
+                                (float)ui_art.lee.height * 0.67f };
+        const Rectangle dst = { 500, 222, src.width * 3, src.height * 3 };
+        DrawTexturePro(ui_art.lee, src, dst, (Vector2){ 0, 0 }, 0.0f, WHITE);
     }
-    DrawRectangle(210, 360, 860, 140, (Color){ 228, 246, 242, 255 });
-    DrawRectangle(210, 398, 860, 102, WATER_COLOR);
-
-    /* Soap floats in the water and bubbles repeat the collectible theme. */
+    DrawEllipse(514, 354, 37, 13, PALE_COLOR);
+    DrawEllipse(615, 353, 40, 13, PALE_COLOR);
     if (ui_art.soap.id != 0) {
-        DrawTextureEx(ui_art.soap, (Vector2){ 880, 368 }, 0.0f, 1.5f, WHITE);
+        DrawTextureEx(ui_art.soap, (Vector2){ 895, 310 }, 0.0f, 1.3f, WHITE);
     }
     if (ui_art.bubble.id != 0) {
-        DrawTextureEx(ui_art.bubble, (Vector2){ 520, 354 }, 0.0f, 1.5f, WHITE);
-        DrawTextureEx(ui_art.bubble, (Vector2){ 760, 382 }, 0.0f, 2.0f, WHITE);
-        DrawTextureEx(ui_art.bubble, (Vector2){ 940, 344 }, 0.0f, 1.0f, WHITE);
+        DrawTextureEx(ui_art.bubble, (Vector2){ 463, 309 }, 0.0f, 1.0f, WHITE);
+        DrawTextureEx(ui_art.bubble, (Vector2){ 669, 286 }, 0.0f, 1.4f, WHITE);
     }
-
-    /* The front rim and dark under-shadow close the tub. */
-    DrawRectangle(190, 500, 900, 26, PAPER_COLOR);
-    DrawRectangleLinesEx((Rectangle){ 190, 500, 900, 26 }, 2, INK_COLOR);
-    DrawRectangle(190, 526, 900, 10, Fade(INK_COLOR, 0.30f));
 }
 
 /* Give the last word to the approved solo dialogue, then credit the team. */

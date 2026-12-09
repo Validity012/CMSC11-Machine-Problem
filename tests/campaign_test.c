@@ -79,7 +79,7 @@ static void test_exit_hints(void)
     assert(strstr(campaign_exit_hint(3, &bath_no_towel), "towel") != NULL);
     assert(strstr(campaign_exit_hint(3, &bath_no_toothpaste), "toothpaste") != NULL);
     assert(strstr(campaign_exit_hint(3, &no_soap), "soap") != NULL);
-    assert(strstr(campaign_exit_hint(3, &no_spawn), "Goalie") != NULL);
+    assert(strstr(campaign_exit_hint(3, &no_spawn), "Professor") != NULL);
     assert(strstr(campaign_exit_hint(3, &alive), "defeat") != NULL);
 }
 

@@ -141,7 +141,7 @@ static void test_exam_warning_drop_and_recovery_cycle(void)
     goalie_update(&boss, shots, GOALIE_MAX_SHOTS, tiles, 24, 12, 0.80f);
     assert(boss.phase == GOALIE_PHASE_RECOVERY);
     assert(goalie_in_recovery(&boss));
-    assert(strcmp(goalie_get_telegraph(&boss), "OPEN: SHOOT!") == 0);
+    assert(strcmp(goalie_get_telegraph(&boss), "PROFESSOR RECOVERING") == 0);
     assert(active_shots(shots, GOALIE_MAX_SHOTS) == 0);
 
     /* Finish recovery -> advance rotation to MP/Project. */
