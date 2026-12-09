@@ -12,7 +12,7 @@
 #include <stddef.h>
 
 /* Restore the encounters, keeping collected bubbles and items on life loss. */
-static void spawn_stage_objects(game_t *game, bool spawn_collectibles) {
+void game_spawn_encounters(game_t *game, bool spawn_collectibles) {
     int map_w = stage1_library_get_width();
     int map_h = stage1_library_get_height();
 
@@ -131,7 +131,8 @@ static void begin_floor(game_t *game) {
     game->floor_elapsed = 0.0f;
     game->save_error_timer = 0.0f;
     game->level_clear_error_timer = 0.0f;
-    spawn_stage_objects(game, true);
+    game->level_clear_save_failed = false;
+    game_spawn_encounters(game, true);
     game->current_state = STATE_GAMEPLAY;
 }
 
@@ -193,6 +194,77 @@ static campaign_exit_t game_exit_result(const game_t *game) {
     return campaign_check_exit(game->level, &progress);
 }
 
+/* The HUD names the one thing Lee should do next on this floor. */
+static const char *hud_objective(const game_t *game) {
+    if (game->level == 1) {
+        return game->player.has_towel ? "Reach the exit" : "Find the towel";
+    }
+    if (game->level == 2) {
+        return game->player.has_toothpaste ? "Reach the exit" : "Find the toothpaste";
+    }
+
+    // Floor 3 combines the boss and soap objectives until both are done.
+    if (game->goalie_placed && game->goalie.alive) {
+        return game->player.has_soap
+            ? "Defeat the Goalie"
+            : "Defeat the Goalie and find the soap";
+    }
+    return game->player.has_soap ? "Reach the bath" : "Find the soap";
+}
+
+/* Warning text names the professor's next move before it lands. */
+static const char *boss_warning(const goalie_t *goalie) {
+    if (goalie->phase != GOALIE_PHASE_WARNING) {
+        return NULL;
+    }
+    switch (goalie->attack_type) {
+        case GOALIE_ATTACK_EXAM: return "! Exam incoming";
+        case GOALIE_ATTACK_MP_PROJECT: return "! MP Project incoming";
+        case GOALIE_ATTACK_QUIZ: return "! Quiz incoming";
+        default: return NULL;
+    }
+}
+
+/*
+ * Pick the single message under the HUD: attack warning first, then a save
+ * error, then the door rule, then the contextual ladder control.
+ */
+static const char *game_message(const game_t *game, bool *warning) {
+    *warning = false;
+    if (game->goalie_placed && game->goalie.alive) {
+        const char *next_attack = boss_warning(&game->goalie);
+        if (next_attack != NULL) {
+            *warning = true;
+            return next_attack;
+        }
+        const char *telegraph = goalie_get_telegraph(&game->goalie);
+        if (telegraph[0] != '\0') {
+            *warning = game->goalie.phase == GOALIE_PHASE_ATTACK;
+            return telegraph;
+        }
+    }
+    if (game->save_error_timer > 0.0f) {
+        *warning = true;
+        return "Could not save the run";
+    }
+    if (stage1_library_player_at_exit(&game->player)) {
+        campaign_progress_t progress = game_progress(game);
+        if (campaign_check_exit(game->level, &progress) == CAMPAIGN_EXIT_BLOCKED) {
+            return campaign_exit_hint(game->level, &progress);
+        }
+    }
+    if (game->player.climbing) {
+        return "W/S  Climb";
+    }
+
+    const int map_w = stage1_library_get_width();
+    const int map_h = stage1_library_get_height();
+    if (player_can_grab_ladder(&game->player, game->tiles, map_w, map_h)) {
+        return "E  Grab ladder";
+    }
+    return NULL;
+}
+
 /* The ending state prevents the same win from recording another score. */
 static void finish_run(game_t *game) {
     game->current_state = STATE_ENDING;
@@ -229,7 +301,12 @@ void game_init(game_t *game, bool continue_saved) {
     game->goalie = (goalie_t){ 0 }; /* No window textures are loaded yet. */
     game->save_error_timer = 0.0f;
     game->level_clear_error_timer = 0.0f;
+    game->level_clear_save_failed = false;
     game->bubble_texture = LoadTexture(asset_path("sprites/collectible/bubble.png"));
+    game->towel_texture = LoadTexture(asset_path("sprites/collectible/Towel.png"));
+    game->toothpaste_texture = LoadTexture(asset_path("sprites/collectible/Toothpaste.png"));
+    game->soap_texture = LoadTexture(asset_path("sprites/collectible/soap.png"));
+    ui_load_assets();
     stage1_library_init(game->tiles, &game->stage1_spawn);
 
     save_data_t saved;
@@ -337,7 +414,7 @@ void game_update(game_t *game) {
                                                       fell, game->stage1_spawn.x, game->stage1_spawn.y);
             if (player->lives < prev_lives) {
                 stage1_library_reset();
-                spawn_stage_objects(game, false);
+                game_spawn_encounters(game, false);
             }
             if (out_of_lives) {
                 clear_saved_run();
@@ -379,15 +456,25 @@ void game_update(game_t *game) {
         case STATE_LEVEL_CLEAR:
             if (game->level_clear_error_timer > 0.0f) {
                 game->level_clear_error_timer -= GetFrameTime();
+                if (game->level_clear_error_timer <= 0.0f) {
+                    game->level_clear_save_failed = false;
+                }
             }
             if (IsKeyPressed(KEY_ESCAPE)) {
                 // Keep the cleared floor so Continue resumes on the next one.
-                save_run(game);
-                show_menu(game);
-            } else if (enter_pressed() && !game_load_level(game, game->level + 1)) {
-                // Stay on the clear screen and say why instead of skipping ahead.
-                game->level_clear_error_timer = 4.0f;
-                TraceLog(LOG_WARNING, "Could not open Floor %d.", game->level + 1);
+                if (save_run(game)) {
+                    show_menu(game);
+                } else {
+                    game->level_clear_error_timer = 4.0f;
+                    game->level_clear_save_failed = true;
+                }
+            } else if (enter_pressed()) {
+                game->level_clear_save_failed = false;
+                if (!game_load_level(game, game->level + 1)) {
+                    // Stay on the clear screen and say why instead of skipping ahead.
+                    game->level_clear_error_timer = 4.0f;
+                    TraceLog(LOG_WARNING, "Could not open Floor %d.", game->level + 1);
+                }
             }
             break;
 
@@ -400,58 +487,95 @@ void game_update(game_t *game) {
             break;
 
         case STATE_ENDING:
-            if (enter_pressed()) {
+            if (enter_pressed() || IsKeyPressed(KEY_ESCAPE)) {
                 show_menu(game);
             }
             break;
     }
 }
 
-/* Draw world objects that do not have a sprite. */
+/* Draw one pickup with its real sprite, or a small colored fallback. */
+static void draw_pickup(Texture2D texture, Vector2 position) {
+    if (texture.id != 0) {
+        Rectangle source = { 0.0f, 0.0f, (float)texture.width, (float)texture.height };
+        Rectangle destination = { position.x, position.y, TILE_SIZE, TILE_SIZE };
+        DrawTexturePro(texture, source, destination, (Vector2){ 0.0f, 0.0f }, 0.0f, WHITE);
+    } else {
+        DrawRectangle((int)position.x + 4, (int)position.y + 10, 24, 14, MAROON);
+    }
+}
+
+/*
+ * A walker is a small closed book: cover, page edge, eyes, and feet that
+ * alternate with the patrol direction. No new art file is needed.
+ */
+static void draw_book_walker(const walker_t *walker) {
+    const Rectangle bounds = walker_bounds(walker);
+    const int x = (int)bounds.x;
+    const int y = (int)bounds.y;
+    const int step = walker->direction >= 0 ? 2 : -2;
+    const Color ink = { 36, 22, 18, 255 };
+    const Color paper = { 240, 231, 205, 255 };
+    const Color cover = { 129, 45, 67, 255 };
+    const Color spine = { 90, 30, 44, 255 };
+
+    // Feet first so they peek out under the cover.
+    DrawRectangle(x + 5 + step, y + 27, 8, 5, ink);
+    DrawRectangle(x + 19 - step, y + 27, 8, 5, ink);
+
+    // Page block and two-pixel border read as a closed book.
+    DrawRectangle(x + 24, y + 7, 6, 21, paper);
+    DrawRectangleLines(x + 24, y + 7, 6, 21, ink);
+
+    // Cover and dark spine.
+    DrawRectangle(x + 3, y + 6, 23, 23, cover);
+    DrawRectangle(x + 3, y + 6, 4, 23, spine);
+    DrawRectangleLines(x + 3, y + 6, 23, 23, ink);
+
+    // Eyes and a small mouth make the book read as an enemy.
+    DrawRectangle(x + 11, y + 13, 4, 5, paper);
+    DrawRectangle(x + 18, y + 13, 4, 5, paper);
+    DrawRectangle(x + 12, y + 14, 2, 3, ink);
+    DrawRectangle(x + 19, y + 14, 2, 3, ink);
+    DrawRectangle(x + 13, y + 22, 5, 2, ink);
+}
+
+/* Draw world objects with the shipped sprites and the book walker. */
 static void draw_walkers_and_pickups(const game_t *game) {
     for (int i = 0; i < game->walker_count; i++) {
         if (game->walkers[i].alive) {
-            DrawRectangleRec(walker_bounds(&game->walkers[i]), BROWN);
+            draw_book_walker(&game->walkers[i]);
         }
     }
     if (game->towel_placed && !game->player.has_towel) {
-        Vector2 pos = game->towel_position;
-        DrawRectangle((int)pos.x + 4, (int)pos.y + 9, 24, 14, SKYBLUE);
+        draw_pickup(game->towel_texture, game->towel_position);
     }
     if (game->toothpaste_placed && !game->player.has_toothpaste) {
-        Vector2 pos = game->toothpaste_position;
-        DrawRectangle((int)pos.x + 5, (int)pos.y + 11, 17, 10, LIME);
-        DrawRectangle((int)pos.x + 22, (int)pos.y + 13, 5, 6, WHITE);
+        draw_pickup(game->toothpaste_texture, game->toothpaste_position);
     }
     if (game->soap_placed && !game->player.has_soap) {
-        Vector2 pos = game->soap_position;
-        DrawRectangle((int)pos.x + 4, (int)pos.y + 10, 24, 14, RAYWHITE);
-        DrawRectangleLines((int)pos.x + 4, (int)pos.y + 10, 24, 14, BLUE);
-        DrawCircle((int)pos.x + 12, (int)pos.y + 16, 2.0f, SKYBLUE);
-        DrawCircle((int)pos.x + 20, (int)pos.y + 13, 2.0f, SKYBLUE);
+        draw_pickup(game->soap_texture, game->soap_position);
     }
 }
 
-/* Show the campaign rule that is keeping the current door shut. */
-static void draw_exit_hint(const game_t *game) {
-    // Only an exit that Lee is standing on can show a lock message.
-    if (!stage1_library_player_at_exit(&game->player)) {
-        return;
-    }
+/* Draw the frozen world behind gameplay and both result cards. */
+static void draw_world(const game_t *game) {
+    ClearBackground((Color){ 235, 226, 210, 255 });
 
-    campaign_progress_t progress = game_progress(game);
-    if (campaign_check_exit(game->level, &progress) != CAMPAIGN_EXIT_BLOCKED) {
-        return;
-    }
-
-    const char *hint = campaign_exit_hint(game->level, &progress);
-    int width = MeasureText(hint, 20);
-    int x = (1280 - width) / 2;
-    DrawRectangle(x - 12, 646, width + 24, 34, (Color){ 36, 22, 18, 235 });
-    DrawText(hint, x, 653, 20, (Color){ 240, 231, 205, 255 });
+    BeginMode2D(stage1_library_get_camera());
+        stage1_library_render(&game->player);
+        bubbles_draw(game->bubble_texture, game->bubble_centers, game->bubble_count);
+        draw_walkers_and_pickups(game);
+        for (int i = 0; i < PROJECTILE_SLOTS; i++) {
+            projectile_draw(&game->shots[i]);
+        }
+        if (game->goalie_placed) {
+            goalie_draw(&game->goalie, game->goalie_shots, GOALIE_MAX_SHOTS);
+        }
+    EndMode2D();
 }
 
-/* Draw the current screen; pause leaves the frozen world visible. */
+/* Draw the current screen; result cards keep the frozen world behind them. */
 void game_draw(const game_t *game) {
     BeginDrawing();
 
@@ -462,47 +586,42 @@ void game_draw(const game_t *game) {
             break;
 
         case STATE_GAMEPLAY:
-        case STATE_PAUSED:
-            ClearBackground((Color){ 235, 226, 210, 255 });
+        case STATE_PAUSED: {
+            draw_world(game);
 
-            BeginMode2D(stage1_library_get_camera());
-                stage1_library_render(&game->player);
-                bubbles_draw(game->bubble_texture, game->bubble_centers, game->bubble_count);
-                draw_walkers_and_pickups(game);
-                for (int i = 0; i < PROJECTILE_SLOTS; i++) {
-                    projectile_draw(&game->shots[i]);
-                }
-                if (game->goalie_placed) {
-                    goalie_draw(&game->goalie, game->goalie_shots, GOALIE_MAX_SHOTS);
-                }
-            EndMode2D();
+            const float player_center_x = game->player.x + PLAYER_WIDTH * 0.5f;
+            const bool boss_active = game->goalie_placed &&
+                goalie_encounter_active(&game->goalie, player_center_x);
+            ui_draw_hud(&game->player, game->level, game->elapsed, hud_objective(game),
+                        boss_active, game->goalie_placed ? game->goalie.hp : 0,
+                        GOALIE_MAX_HP);
 
-            ui_draw_hud(&game->player, game->level, game->elapsed,
-                        game->goalie_placed && game->goalie.alive,
-                        game->goalie_placed ? game->goalie.hp : 0, GOALIE_MAX_HP);
             if (game->current_state == STATE_GAMEPLAY) {
-                if (game->goalie_placed && game->goalie.alive) {
-                    ui_draw_telegraph(goalie_get_telegraph(&game->goalie));
+                bool warning = false;
+                const char *message = game_message(game, &warning);
+                if (message != NULL) {
+                    ui_draw_message(message, warning);
                 }
-                draw_exit_hint(game);
-            }
-            if (game->current_state == STATE_PAUSED) {
+            } else {
                 ui_draw_pause();
                 if (game->save_error_timer > 0.0f) {
-                    DrawText("Could not save the run", 16, 60, 16, RED);
+                    ui_draw_message("Could not save the run", true);
                 }
             }
             break;
+        }
 
         case STATE_LEVEL_CLEAR:
-            ui_draw_level_clear(game->level, game->floor_elapsed,
+            draw_world(game);
+            ui_draw_level_clear(game->level, game->floor_elapsed, game->elapsed,
                                 game->player.bubbles - game->floor_entry_player.bubbles,
                                 game->player.lives);
             if (game->level_clear_error_timer > 0.0f) {
-                // Keep the failed transition visible until the timer runs out.
-                const char *warning = TextFormat(
-                    "Could not open Floor %d. Enter retries, Esc returns to the menu.",
-                    game->level + 1);
+                // Keep the failed transition or save visible until the timer runs out.
+                const char *warning = game->level_clear_save_failed
+                    ? "Could not save this floor. Enter continues; Esc retries the save."
+                    : TextFormat("Could not open Floor %d. Enter retries, Esc returns to the menu.",
+                                 game->level + 1);
                 DrawRectangle(0, 646, 1280, 34, (Color){ 129, 45, 67, 240 });
                 DrawText(warning, (1280 - MeasureText(warning, 18)) / 2, 653,
                          18, RAYWHITE);
@@ -510,7 +629,8 @@ void game_draw(const game_t *game) {
             break;
 
         case STATE_GAME_OVER:
-            ui_draw_game_over();
+            draw_world(game);
+            ui_draw_game_over(game->level, game->elapsed, game->player.bubbles);
             break;
 
         case STATE_ENDING:
@@ -533,6 +653,10 @@ void game_cleanup(game_t *game) {
         save_run(game);
     }
     UnloadTexture(game->bubble_texture);
+    UnloadTexture(game->towel_texture);
+    UnloadTexture(game->toothpaste_texture);
+    UnloadTexture(game->soap_texture);
+    ui_unload_assets();
     goalie_unload_sprites(&game->goalie);
     stage1_library_cleanup();
     audio_cleanup();

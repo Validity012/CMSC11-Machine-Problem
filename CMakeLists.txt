@@ -144,6 +144,18 @@ if(BUILD_TESTING)
     add_executable(campaign_test tests/campaign_test.c src/campaign.c)
     target_include_directories(campaign_test PRIVATE ${PROJECT_INCLUDE_DIR})
     add_test(NAME campaign COMMAND campaign_test)
+
+    set(GAME_TEST_SOURCES ${PROJECT_SOURCES})
+    list(REMOVE_ITEM GAME_TEST_SOURCES src/main.c)
+    add_executable(encounter_reset_test tests/encounter_reset_test.c ${GAME_TEST_SOURCES})
+    target_include_directories(encounter_reset_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(encounter_reset_test PRIVATE raylib)
+    target_compile_definitions(encounter_reset_test PRIVATE
+        PLATFORM_DESKTOP
+        ASSETS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/Assets/"
+        LEVELS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/levels/"
+    )
+    add_test(NAME encounter_reset COMMAND encounter_reset_test)
 endif()
 
 install(TARGETS CMSC11-Machine-Problem RUNTIME DESTINATION .)

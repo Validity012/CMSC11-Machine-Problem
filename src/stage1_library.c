@@ -165,8 +165,12 @@ bool stage1_library_update(player_t *p, float dt) {
         if (camera.target.x > map_w - half_view_w) camera.target.x = map_w - half_view_w;
     }
 
-    // Clamp vertically to map boundaries
-    if (map_h <= half_view_h * 2.0f) {
+    // Keep the opening chunk pinned to the bottom of the screen. This shows
+    // the library floor instead of a second band of background arches.
+    const float chunk_h = 16.0f * TILE_SIZE;
+    if (target_y < chunk_h) {
+        camera.target.y = half_view_h;
+    } else if (map_h <= half_view_h * 2.0f) {
         camera.target.y = map_h * 0.5f;
     } else {
         if (camera.target.y < half_view_h) camera.target.y = half_view_h;

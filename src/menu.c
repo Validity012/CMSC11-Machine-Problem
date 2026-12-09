@@ -4,11 +4,13 @@
 #include "save.h"
 
 #include <stddef.h>
+#include <stdio.h>
 
 enum {
-    MENU_X = 56, MENU_Y = 40, MENU_WIDTH = 656, MENU_HEIGHT = 640,
-    ROW_X = 88, ROW_Y = 246, ROW_WIDTH = 592, ROW_HEIGHT = 42, ROW_STEP = 50,
-    SCENE_X = 736, SCENE_WIDTH = 488, FLOOR_Y = 544
+    PANEL_WIDTH = 720,
+    SCENE_X = 720, SCENE_WIDTH = 560,
+    ROW_X = 72, ROW_Y = 318, ROW_WIDTH = 576, ROW_HEIGHT = 46, ROW_STEP = 52,
+    FLOOR_Y = 600
 };
 
 static const Color PAPER_COLOR = { 240, 231, 205, 255 };
@@ -36,6 +38,13 @@ enum {
     TITLE_WALL, TITLE_FLOOR, TITLE_SHELF, TITLE_LEE, TITLE_GOALIE,
     TITLE_BUBBLE, TITLE_TOWEL, TITLE_TOOTHPASTE, TITLE_SOAP
 };
+
+/* The menu can show one short side panel without changing game state. */
+typedef enum {
+    PANE_NONE = 0,
+    PANE_HOW_TO_PLAY,
+    PANE_HIGH_SCORES
+} MenuPane;
 
 /* Missing artwork is optional; the title and controls still draw. */
 void load_menu_art(void)
@@ -65,11 +74,22 @@ typedef struct {
     Rectangle bounds;
 } MenuItem;
 
-static MenuItem options[3];
+static MenuItem options[5];
 static int option_count;
 static int selected;
-static score_entry_t best_score;
-static bool has_best_score;
+static MenuPane pane = PANE_NONE;
+static score_entry_t best_scores[SAVE_MAX_SCORES];
+static int best_score_count;
+static save_data_t current_save;
+static bool has_current_save;
+
+/* The title screen shows times as mm:ss like the result slips. */
+static void format_time(char *out, size_t size, float seconds)
+{
+    if (seconds < 0.0f) seconds = 0.0f;
+    const int total = (int)seconds;
+    snprintf(out, size, "%02d:%02d", total / 60, total % 60);
+}
 
 /* Give the visible options contiguous rows for both keyboard and mouse. */
 static void add_option(MenuAction action, const char *label)
@@ -83,16 +103,44 @@ static void add_option(MenuAction action, const char *label)
 void init_menu(bool has_valid_save)
 {
     option_count = 0;
-    if (has_valid_save) add_option(MENU_CONTINUE, "Continue");
+    pane = PANE_NONE;
+    has_current_save = has_valid_save && save_read(&current_save);
+    if (has_current_save) add_option(MENU_CONTINUE, "Continue");
     add_option(MENU_PLAY, "Play");
+    add_option(MENU_HOW_TO_PLAY, "How to Play");
+    add_option(MENU_HIGH_SCORES, "High Scores");
     add_option(MENU_EXIT, "Exit");
     selected = 0;
-    has_best_score = scores_load(&best_score, 1) == 1;
+    best_score_count = scores_load(best_scores, SAVE_MAX_SCORES);
+}
+
+/* Select a row and open its side panel when it is not a game action. */
+static MenuAction choose_row(int index)
+{
+    selected = index;
+    if (options[index].action == MENU_HOW_TO_PLAY) {
+        pane = PANE_HOW_TO_PLAY;
+        return MENU_NONE;
+    }
+    if (options[index].action == MENU_HIGH_SCORES) {
+        pane = PANE_HIGH_SCORES;
+        return MENU_NONE;
+    }
+    return options[index].action;
 }
 
 /* Mouse hover is independent of the keyboard selection. */
 MenuAction update_menu(void)
 {
+    /* Enter or Esc closes a help/score panel before it can start a run. */
+    if (pane != PANE_NONE) {
+        if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER) ||
+            IsKeyPressed(KEY_ESCAPE)) {
+            pane = PANE_NONE;
+        }
+        return MENU_NONE;
+    }
+
     if (IsKeyPressed(KEY_UP)) {
         selected = (selected + option_count - 1) % option_count;
     } else if (IsKeyPressed(KEY_DOWN)) {
@@ -100,14 +148,14 @@ MenuAction update_menu(void)
     }
 
     if (IsKeyPressed(KEY_ENTER) || IsKeyPressed(KEY_KP_ENTER)) {
-        return options[selected].action;
+        return choose_row(selected);
     }
 
     if (IsMouseButtonPressed(MOUSE_BUTTON_LEFT)) {
         Vector2 mouse_pos = GetMousePosition();
         for (int i = 0; i < option_count; i++) {
             if (CheckCollisionPointRec(mouse_pos, options[i].bounds)) {
-                return options[i].action;
+                return choose_row(i);
             }
         }
     }
@@ -117,7 +165,6 @@ MenuAction update_menu(void)
 /* Layer the real game sprites inside the right-hand title panel. */
 static void draw_library_scene(void)
 {
-    const int bottom = MENU_Y + MENU_HEIGHT;
     const Texture2D wall = title_art[TITLE_WALL].texture;
     const Texture2D floor = title_art[TITLE_FLOOR].texture;
     const Texture2D shelf = title_art[TITLE_SHELF].texture;
@@ -129,110 +176,172 @@ static void draw_library_scene(void)
     const Texture2D soap = title_art[TITLE_SOAP].texture;
 
     /* Paper and wood stay visible if an art file is missing. */
-    BeginScissorMode(SCENE_X, MENU_Y, SCENE_WIDTH, MENU_HEIGHT);
-    DrawRectangle(SCENE_X, MENU_Y, SCENE_WIDTH, MENU_HEIGHT, PAPER_COLOR);
+    BeginScissorMode(SCENE_X, 0, SCENE_WIDTH, FLOOR_Y + 120);
+    DrawRectangle(SCENE_X, 0, SCENE_WIDTH, FLOOR_Y + 120, PAPER_COLOR);
 
-    /* The 640x320 library wall is scaled twice to fill the 488x640 panel. */
+    /* The 640x320 library wall fills the panel at 2x and is clipped. */
     if (wall.id != 0) {
         int wall_x = SCENE_X + SCENE_WIDTH / 2 - wall.width;
-        DrawTextureEx(wall, (Vector2){ (float)wall_x, (float)MENU_Y }, 0, 2, WHITE);
+        DrawTextureEx(wall, (Vector2){ (float)wall_x, 0.0f }, 0.0f, 2.0f, WHITE);
     }
 
-    /* The bottom strip uses the same floor tile Lee walks on in the game. */
-    DrawRectangle(SCENE_X, FLOOR_Y, SCENE_WIDTH, bottom - FLOOR_Y, WOOD_COLOR);
+    /* The floor strip uses the same tile Lee walks on in the game. */
+    DrawRectangle(SCENE_X, FLOOR_Y, SCENE_WIDTH, 120, WOOD_COLOR);
     if (floor.id != 0) {
-        for (int y = FLOOR_Y; y < bottom; y += floor.height * 2) {
+        for (int y = FLOOR_Y; y < 720; y += floor.height * 2) {
             for (int x = SCENE_X; x < SCENE_X + SCENE_WIDTH; x += floor.width * 2) {
-                DrawTextureEx(floor, (Vector2){ (float)x, (float)y }, 0, 2, WHITE);
+                DrawTextureEx(floor, (Vector2){ (float)x, (float)y }, 0.0f, 2.0f, WHITE);
             }
         }
     }
 
     /* Shelf, Lee, and the Goalie are the real block and character sprites. */
     if (shelf.id != 0) {
-        DrawTextureEx(shelf, (Vector2){ 946, (float)(FLOOR_Y - shelf.height * 2) }, 0, 2, WHITE);
+        DrawTextureEx(shelf, (Vector2){ 820, (float)(FLOOR_Y - shelf.height * 2.2f) },
+                      0.0f, 2.2f, WHITE);
     }
     if (lee.id != 0) {
-        DrawTextureEx(lee, (Vector2){ 802, (float)(FLOOR_Y - lee.height * 3) }, 0, 3, WHITE);
+        DrawTextureEx(lee, (Vector2){ 752, (float)(FLOOR_Y - lee.height * 3.5f) },
+                      0.0f, 3.5f, WHITE);
     }
     if (goalie.id != 0) {
-        DrawTextureEx(goalie, (Vector2){ 1110, (float)(FLOOR_Y - goalie.height * 2) }, 0, 2, WHITE);
+        DrawTextureEx(goalie, (Vector2){ 1120, (float)(FLOOR_Y - goalie.height * 3.0f) },
+                      0.0f, 3.0f, WHITE);
     }
 
-    /* The three bath items preview the order of the run. */
+    /* The three bath items preview the order of the run on the shelf. */
     if (towel.id != 0) {
-        DrawTextureEx(towel, (Vector2){ 930, 292 }, 0, 1.5f, WHITE);
+        DrawTextureEx(towel, (Vector2){ 850, 330 }, 0.0f, 1.5f, WHITE);
     }
     if (toothpaste.id != 0) {
-        DrawTextureEx(toothpaste, (Vector2){ 1000, 292 }, 0, 1.5f, WHITE);
+        DrawTextureEx(toothpaste, (Vector2){ 930, 330 }, 0.0f, 1.5f, WHITE);
     }
     if (soap.id != 0) {
-        DrawTextureEx(soap, (Vector2){ 1070, 292 }, 0, 1.5f, WHITE);
+        DrawTextureEx(soap, (Vector2){ 1010, 330 }, 0.0f, 1.5f, WHITE);
     }
 
     /* A few bubbles keep the title tied to the collectible theme. */
     if (bubble.id != 0) {
-        DrawTexture(bubble, 780, 320, WHITE);
-        DrawTextureEx(bubble, (Vector2){ 900, 220 }, 0, 2, WHITE);
-        DrawTexture(bubble, 1160, 260, WHITE);
+        DrawTexture(bubble, 800, 230, WHITE);
+        DrawTextureEx(bubble, (Vector2){ 1060, 250 }, 0.0f, 1.5f, WHITE);
+        DrawTexture(bubble, 1180, 350, WHITE);
     }
     EndScissorMode();
 
     /* Keep the route caption and frame over the sprite scene. */
-    DrawRectangle(758, 616, 444, 42, INK_COLOR);
-    DrawText("Library  /  Dorm corridor  /  Baths", 774, 628, 18, PAPER_COLOR);
-    DrawRectangleLinesEx((Rectangle){ SCENE_X, MENU_Y, SCENE_WIDTH, MENU_HEIGHT }, 2, INK_COLOR);
+    DrawRectangle(740, 650, 520, 50, INK_COLOR);
+    DrawText("LIBRARY  /  DORM CORRIDOR  /  DORM BATHS", 756, 666, 15, PAPER_COLOR);
+    DrawRectangleLinesEx((Rectangle){ SCENE_X, 0, SCENE_WIDTH, FLOOR_Y + 120 }, 2, INK_COLOR);
 }
 
-/* Keep the move list beside the menu instead of adding another screen. */
+/* The help pane uses the actual bindings and keeps the title visible. */
 static void draw_how_to_play(void)
 {
-    const int controls_x = ROW_X + 192;
-    DrawRectangle(ROW_X, 460, ROW_WIDTH, 2, WOOD_COLOR);
-    DrawText("How to play", ROW_X, 482, 26, INK_COLOR);
-    DrawText("Pop bubbles and find one bath item on each floor.", ROW_X, 520, 19, INK_COLOR);
-    DrawText("A / D or Left / Right", ROW_X, 555, 16, MAROON_COLOR);
-    DrawText("Move (hold Shift to run)", controls_x, 555, 16, INK_COLOR);
-    DrawText("Space", ROW_X, 580, 16, MAROON_COLOR);
-    DrawText("Jump (hold to glide with towel)", controls_x, 580, 16, INK_COLOR);
-    DrawText("X  /  Q  /  E", ROW_X, 605, 16, MAROON_COLOR);
-    DrawText("Shoot with toothpaste  /  Stomp  /  Grab ladder", controls_x, 605, 16, INK_COLOR);
-    DrawText("P / Esc", ROW_X, 630, 16, MAROON_COLOR);
-    DrawText("Pause", controls_x, 630, 16, INK_COLOR);
+    DrawRectangle(ROW_X - 8, 300, ROW_WIDTH + 16, 306, PAPER_COLOR);
+    DrawRectangleLinesEx((Rectangle){ ROW_X - 8, 300, ROW_WIDTH + 16, 306 }, 2, WOOD_COLOR);
+    DrawText("How to play", ROW_X, 316, 30, INK_COLOR);
+
+    DrawText("A / D or Left / Right", ROW_X, 366, 15, MAROON_COLOR);
+    DrawText("Move (hold Shift to run)", ROW_X + 210, 366, 16, INK_COLOR);
+    DrawText("Space", ROW_X, 394, 15, MAROON_COLOR);
+    DrawText("Jump (hold to glide with towel)", ROW_X + 210, 394, 16, INK_COLOR);
+    DrawText("E", ROW_X, 422, 15, MAROON_COLOR);
+    DrawText("Grab or release a ladder", ROW_X + 210, 422, 16, INK_COLOR);
+    DrawText("W / S", ROW_X, 450, 15, MAROON_COLOR);
+    DrawText("Climb while attached", ROW_X + 210, 450, 16, INK_COLOR);
+    DrawText("X / Q", ROW_X, 478, 15, MAROON_COLOR);
+    DrawText("Shoot with toothpaste / Dive or stomp", ROW_X + 210, 478, 16, INK_COLOR);
+    DrawText("P / Esc", ROW_X, 506, 15, MAROON_COLOR);
+    DrawText("Pause (Q in pause saves and exits)", ROW_X + 210, 506, 16, INK_COLOR);
+    DrawText("ENTER or ESC  Back", ROW_X, 556, 15, MAROON_COLOR);
+}
+
+/* The score pane mirrors the saved top-five table. */
+static void draw_high_scores(void)
+{
+    DrawRectangle(ROW_X - 8, 300, ROW_WIDTH + 16, 306, PAPER_COLOR);
+    DrawRectangleLinesEx((Rectangle){ ROW_X - 8, 300, ROW_WIDTH + 16, 306 }, 2, WOOD_COLOR);
+    DrawText("High scores", ROW_X, 316, 30, INK_COLOR);
+
+    if (best_score_count == 0) {
+        DrawText("No completed run yet.", ROW_X, 380, 20, INK_COLOR);
+    } else {
+        DrawText("RUN", ROW_X, 366, 13, MAROON_COLOR);
+        DrawText("TIME", ROW_X + 100, 366, 13, MAROON_COLOR);
+        DrawText("BUBBLES", ROW_X + 260, 366, 13, MAROON_COLOR);
+        for (int i = 0; i < best_score_count; i++) {
+            char clock_text[8];
+            format_time(clock_text, sizeof clock_text, best_scores[i].time);
+            const int y = 392 + i * 32;
+            DrawText(TextFormat("%d", i + 1), ROW_X, y, 20, INK_COLOR);
+            DrawText(clock_text, ROW_X + 100, y, 20, INK_COLOR);
+            DrawText(TextFormat("%d", best_scores[i].bubbles), ROW_X + 260, y, 20, INK_COLOR);
+        }
+    }
+    DrawText("ENTER or ESC  Back", ROW_X, 556, 15, MAROON_COLOR);
 }
 
 /* Draw the main checkout slip with a single obvious keyboard focus. */
 void draw_menu(void)
 {
     DrawRectangle(0, 0, 1280, 720, INK_COLOR);
-    DrawRectangle(MENU_X, MENU_Y, MENU_WIDTH, MENU_HEIGHT, PAPER_COLOR);
-    DrawRectangleLinesEx((Rectangle){ MENU_X, MENU_Y, MENU_WIDTH, MENU_HEIGHT }, 2, WOOD_COLOR);
+    DrawRectangle(0, 0, PANEL_WIDTH, 720, PAPER_COLOR);
     draw_library_scene();
 
-    DrawText("Lee Go!", ROW_X, 68, 86, INK_COLOR);
-    DrawText("Lee is overdue for a bath.", ROW_X, 174, 24, INK_COLOR);
-    DrawText("Up / Down to select   |   Enter to confirm", ROW_X, 216, 16, MAROON_COLOR);
+    /* Kicker, two-line title, and the run's promise. */
+    DrawText("CMSC 11 / MACHINE PROBLEM", ROW_X, 52, 14, MAROON_COLOR);
+    DrawText("LEE", ROW_X, 78, 64, INK_COLOR);
+    DrawText("GO!", ROW_X, 140, 64, INK_COLOR);
+    DrawText("Lee is overdue for a bath.", ROW_X, 224, 21, INK_COLOR);
+    DrawText("Three floors stand in the way.", ROW_X, 250, 21, INK_COLOR);
+    DrawRectangle(ROW_X, 292, ROW_WIDTH, 2, WOOD_COLOR);
 
-    Vector2 mouse_pos = GetMousePosition();
-    for (int i = 0; i < option_count; i++) {
-        const MenuItem *item = &options[i];
-        int y = (int)item->bounds.y;
-        Color text_color = INK_COLOR;
-        if (i == selected) {
-            DrawRectangleRec(item->bounds, MAROON_COLOR);
-            DrawRectangleLinesEx(item->bounds, 2, INK_COLOR);
-            DrawText(">", ROW_X + 15, y + 10, 22, PAPER_COLOR);
-            text_color = PAPER_COLOR;
-        } else if (CheckCollisionPointRec(mouse_pos, item->bounds)) {
-            DrawRectangleLinesEx(item->bounds, 2, WOOD_COLOR);
+    if (pane == PANE_HOW_TO_PLAY) {
+        draw_how_to_play();
+    } else if (pane == PANE_HIGH_SCORES) {
+        draw_high_scores();
+    } else {
+        Vector2 mouse_pos = GetMousePosition();
+        for (int i = 0; i < option_count; i++) {
+            const MenuItem *item = &options[i];
+            const int y = (int)item->bounds.y;
+            Color text_color = INK_COLOR;
+            if (i == selected) {
+                DrawRectangleRec(item->bounds, MAROON_COLOR);
+                DrawRectangleLinesEx(item->bounds, 2, INK_COLOR);
+                DrawText(">", ROW_X + 15, y + 10, 22, PAPER_COLOR);
+                text_color = PAPER_COLOR;
+            } else if (CheckCollisionPointRec(mouse_pos, item->bounds)) {
+                DrawRectangleLinesEx(item->bounds, 2, WOOD_COLOR);
+            }
+            DrawText(item->label, ROW_X + 43, y + 9, 24, text_color);
+
+            /* Continue carries the saved floor and time on its row. */
+            if (item->action == MENU_CONTINUE && has_current_save) {
+                char saved_clock[8];
+                format_time(saved_clock, sizeof saved_clock, current_save.elapsed);
+                const char *where = TextFormat("FLOOR %d / %s",
+                                               current_save.level, saved_clock);
+                DrawText(where, ROW_X + ROW_WIDTH - MeasureText(where, 14) - 16,
+                         y + 18, 14, i == selected ? PAPER_COLOR : MAROON_COLOR);
+            }
         }
-        DrawText(item->label, ROW_X + 43, y + 9, 24, text_color);
+
+        /* The best completed run stays visible below the rows. */
+        DrawText("BEST COMPLETED RUN", ROW_X, 600, 13, MAROON_COLOR);
+        const char *best = "No completed run yet";
+        char best_text[40];
+        if (best_score_count > 0) {
+            char best_clock[8];
+            format_time(best_clock, sizeof best_clock, best_scores[0].time);
+            snprintf(best_text, sizeof best_text, "%s  /  %d bubbles",
+                     best_clock, best_scores[0].bubbles);
+            best = best_text;
+        }
+        DrawText(best, ROW_X, 622, 16, INK_COLOR);
     }
 
-    DrawText("Best run", ROW_X, 417, 18, MAROON_COLOR);
-    const char *best = has_best_score
-        ? TextFormat("%.2f s  /  %d bubbles", best_score.time, best_score.bubbles)
-        : "No completed run yet";
-    DrawText(best, ROW_X + 116, 417, 18, INK_COLOR);
-    draw_how_to_play();
+    /* Keyboard help stays at the bottom of the paper panel. */
+    DrawText("UP / DOWN  SELECT", ROW_X, 672, 13, MAROON_COLOR);
+    DrawText("ENTER  CONFIRM", ROW_X + 300, 672, 13, MAROON_COLOR);
 }

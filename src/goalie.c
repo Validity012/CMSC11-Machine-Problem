@@ -223,6 +223,25 @@ void goalie_set_target_x(goalie_t *boss, float player_center_x)
 }
 
 /*
+ * Purpose: Report whether the HUD should show the boss HP panel now.
+ * Parameters: boss (by address, read only), player_center_x (by value).
+ * Returns: true only while the living boss is aware of Lee.
+ */
+bool goalie_encounter_active(const goalie_t *boss, float player_center_x)
+{
+    if (boss == NULL || !boss->alive) {
+        return false;
+    }
+    if (boss->phase != GOALIE_PHASE_PATROL) {
+        return true;
+    }
+
+    const Rectangle bounds = goalie_bounds(boss);
+    const float boss_center_x = bounds.x + bounds.width * 0.5f;
+    return fabsf(player_center_x - boss_center_x) <= GOALIE_ENGAGE_RANGE;
+}
+
+/*
  * Purpose: Return the boss's world-space collision rectangle (2x3 tiles).
  * Parameters: boss (by address, read only).
  * Returns: Rectangle covering the professor's body.

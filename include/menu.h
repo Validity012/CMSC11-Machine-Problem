@@ -7,7 +7,9 @@ typedef enum {
     MENU_NONE = 0,
     MENU_PLAY = 1,
     MENU_EXIT = 2,
-    MENU_CONTINUE = 3
+    MENU_CONTINUE = 3,
+    MENU_HOW_TO_PLAY = 4,
+    MENU_HIGH_SCORES = 5
 } MenuAction;
 
 void load_menu_art(void);

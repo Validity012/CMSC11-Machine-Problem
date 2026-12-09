@@ -253,7 +253,7 @@ This checkout includes maps and state flow for all three floors, the Goalie figh
 - [x] Goalie boss logic and automated tests
 - [x] Goalie runtime arena and toothpaste pickup
 - [x] Goalie sprite sheets tracked
-- [ ] Goalie sprite rendering and animation
+- [x] Goalie sprite rendering and animation
 - [x] Save, continue, and best-five high scores
 - [x] Levels 2 and 3 maps and the ending scene
 - [ ] Interactive end-to-end playtest
@@ -261,7 +261,7 @@ This checkout includes maps and state flow for all three floors, the Goalie figh
 - [ ] Music and sound effects
 - [ ] Final report, screenshots, and defense rehearsal
 
-Current limitations: the integrated three-floor route has not been playtested end to end; the clean-PC installer, audio, and final report/screenshots remain unfinished. Some pickups and the Goalie still use simple drawn shapes where art is missing.
+Current limitations: the integrated three-floor route has not been playtested end to end; the clean-PC installer, audio, and final report/screenshots remain unfinished. Pickups and the Goalie use the shipped sprites; the walker is built from rectangles as a book-shaped enemy.
 
 ---
 

@@ -84,6 +84,13 @@ static bool player_on_ladder(const player_t *p, const int *tiles, int cols, int 
     return tile_at(tiles, cols, rows, tx, ty) == TILE_LADDER;
 }
 
+/* The HUD asks the same overlap question as the E key, without grabbing. */
+bool player_can_grab_ladder(const player_t *p, const int *tiles, int cols, int rows)
+{
+    return p != NULL && !p->climbing &&
+           player_on_ladder(p, tiles, cols, rows);
+}
+
 /*
  * Purpose: Move Lee horizontally and snap him out of any wall he hits.
  * Parameters: p (by address, modified), tiles (by address, read only),

@@ -33,11 +33,15 @@ typedef struct {
     float floor_elapsed;
     float save_error_timer;
     float level_clear_error_timer;
+    bool level_clear_save_failed;
     walker_t walkers[STAGE1_MAX_WALKERS];
     int walker_count;
     Vector2 bubble_centers[LEVEL_MAX_ROWS * LEVEL_MAX_COLUMNS];
     int bubble_count;
     Texture2D bubble_texture;
+    Texture2D towel_texture;
+    Texture2D toothpaste_texture;
+    Texture2D soap_texture;
     Vector2 towel_position;
     bool towel_placed;
     Vector2 toothpaste_position;
@@ -51,6 +55,7 @@ typedef struct {
 } game_t;
 
 void game_init(game_t *game, bool continue_saved);
+void game_spawn_encounters(game_t *game, bool spawn_collectibles);
 void game_update(game_t *game);
 void game_draw(const game_t *game);
 bool game_should_exit(const game_t *game);

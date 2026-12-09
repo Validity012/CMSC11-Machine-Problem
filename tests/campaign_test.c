@@ -34,14 +34,18 @@ static void test_early_floor_items(void)
     assert(campaign_check_exit(2, &toothpaste) == CAMPAIGN_EXIT_NEXT_LEVEL);
 }
 
-/* The bath needs soap, a real boss spawn, and a defeated boss. */
+/* The bath needs every item plus a real, defeated boss. */
 static void test_bath_gate(void)
 {
-    campaign_progress_t no_soap = make_progress(false, true, false, true, false);
+    campaign_progress_t no_towel = make_progress(false, true, true, true, false);
+    campaign_progress_t no_toothpaste = make_progress(true, false, true, true, false);
+    campaign_progress_t no_soap = make_progress(true, true, false, true, false);
     campaign_progress_t no_spawn = make_progress(true, true, true, false, false);
     campaign_progress_t alive = make_progress(true, true, true, true, true);
     campaign_progress_t ready = make_progress(true, true, true, true, false);
 
+    assert(campaign_check_exit(3, &no_towel) == CAMPAIGN_EXIT_BLOCKED);
+    assert(campaign_check_exit(3, &no_toothpaste) == CAMPAIGN_EXIT_BLOCKED);
     assert(campaign_check_exit(3, &no_soap) == CAMPAIGN_EXIT_BLOCKED);
     assert(campaign_check_exit(3, &no_spawn) == CAMPAIGN_EXIT_BLOCKED);
     assert(campaign_check_exit(3, &alive) == CAMPAIGN_EXIT_BLOCKED);
@@ -64,12 +68,16 @@ static void test_exit_hints(void)
 {
     campaign_progress_t no_towel = make_progress(false, false, false, false, false);
     campaign_progress_t no_toothpaste = make_progress(true, false, false, false, false);
+    campaign_progress_t bath_no_towel = make_progress(false, true, true, true, false);
+    campaign_progress_t bath_no_toothpaste = make_progress(true, false, true, true, false);
     campaign_progress_t no_soap = make_progress(true, true, false, true, false);
     campaign_progress_t no_spawn = make_progress(true, true, true, false, false);
     campaign_progress_t alive = make_progress(true, true, true, true, true);
 
     assert(strstr(campaign_exit_hint(1, &no_towel), "towel") != NULL);
     assert(strstr(campaign_exit_hint(2, &no_toothpaste), "toothpaste") != NULL);
+    assert(strstr(campaign_exit_hint(3, &bath_no_towel), "towel") != NULL);
+    assert(strstr(campaign_exit_hint(3, &bath_no_toothpaste), "toothpaste") != NULL);
     assert(strstr(campaign_exit_hint(3, &no_soap), "soap") != NULL);
     assert(strstr(campaign_exit_hint(3, &no_spawn), "Goalie") != NULL);
     assert(strstr(campaign_exit_hint(3, &alive), "defeat") != NULL);

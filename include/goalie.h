@@ -77,6 +77,7 @@ bool goalie_spawn(goalie_t *boss, const int *tiles, int cols, int rows,
 void goalie_init_sprites(goalie_t *boss);
 void goalie_unload_sprites(goalie_t *boss);
 void goalie_set_target_x(goalie_t *boss, float player_center_x);
+bool goalie_encounter_active(const goalie_t *boss, float player_center_x);
 
 /* A defeated boss clears the volley pool instead of advancing it. */
 void goalie_update(goalie_t *boss, goalie_shot_t *shots, int shot_count,

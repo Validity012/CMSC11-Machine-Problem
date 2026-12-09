@@ -237,6 +237,10 @@ static void test_out_of_range_stays_in_patrol(void)
     goalie_update(&boss, shots, GOALIE_MAX_SHOTS, tiles, 40, 12, 1.50f);
     assert(boss.phase == GOALIE_PHASE_PATROL);
     assert(active_shots(shots, GOALIE_MAX_SHOTS) == 0);
+
+    // The HUD panel appears only when Lee is close enough to engage.
+    assert(!goalie_encounter_active(&boss, 2.0f * TILE_SIZE));
+    assert(goalie_encounter_active(&boss, boss.x + TILE_SIZE));
 }
 
 /* Fast shots cannot skip a solid tile, and shots leave the pool at world edges. */

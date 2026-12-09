@@ -25,8 +25,9 @@ campaign_exit_t campaign_check_exit(int level, const campaign_progress_t *progre
         return progress->has_toothpaste ? CAMPAIGN_EXIT_NEXT_LEVEL : CAMPAIGN_EXIT_BLOCKED;
     }
 
-    // The bath needs the soap, a boss that spawned, and a boss that is dead.
-    if (progress->has_soap && progress->goalie_placed && !progress->goalie_alive) {
+    // The bath needs every item and a boss that spawned and then died.
+    if (progress->has_towel && progress->has_toothpaste &&
+        progress->has_soap && progress->goalie_placed && !progress->goalie_alive) {
         return CAMPAIGN_EXIT_WIN;
     }
     return CAMPAIGN_EXIT_BLOCKED;
@@ -49,11 +50,17 @@ const char *campaign_exit_hint(int level, const campaign_progress_t *progress)
         return "Find the towel before leaving the library.";
     }
     if (level == 2 && !progress->has_toothpaste) {
-        return "Find the toothpaste before leaving the hallway.";
+        return "Find the toothpaste before leaving the corridor.";
     }
 
     // The final door reports the exact missing bath requirement.
     if (level == 3) {
+        if (!progress->has_towel) {
+            return "The bath is locked: find the towel.";
+        }
+        if (!progress->has_toothpaste) {
+            return "The bath is locked: find the toothpaste.";
+        }
         if (!progress->has_soap) {
             return "The bath is locked: find the soap.";
         }
