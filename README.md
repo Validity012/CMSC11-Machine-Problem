@@ -29,7 +29,7 @@ Lee is a BS Computer Science student who has not showered in days, a streak too 
 
 ## Gameplay
 
-**Planned goal:** collect the required item in each level, defeat the Goalie in Level 3, and reach the bath.
+**Goal:** collect the required item on each floor, defeat the Goalie on Floor 3, and reach the bath.
 
 ### Core mechanics
 
@@ -43,7 +43,7 @@ Lee is a BS Computer Science student who has not showered in days, a streak too 
 | Concept | How it works |
 | --- | --- |
 | Hearts | Each hit from an enemy, hazard, or Goalie attack removes one heart. |
-| Lives | Lee starts with 3 lives. When the hearts run out or Lee falls into a pit, he loses a life and tries the level again from the start with full hearts. |
+| Lives | Lee starts with 3 lives. When the hearts run out or Lee falls into a pit, he loses a life and respawns at the floor entrance with full hearts. Bubbles and items already collected stay collected. |
 | 1UP | Pop **70 bubbles** to earn one extra life. The bubble count carries across the run. |
 | Game Over | Losing every life ends the run. |
 
@@ -54,10 +54,10 @@ Lee starts in the library and works his way to the dormitory.
 | Level | Setting | Item | What it does |
 | --- | --- | --- | --- |
 | 1 | Library | Towel | Unlocks the glide ability for the rest of the game |
-| 2 | Dormitory corridors | Toothpaste (or shampoo) | Unlocks a projectile attack with a short cooldown |
+| 2 | Dormitory corridors | Toothpaste | Unlocks a projectile attack with a short cooldown |
 | 3 | Dormitory bathrooms | Soap | The key to the bath, required to finish the game |
 
-Stage 1 currently places 74 bubble markers and its hazard/animation props. The current map has no walker, towel, toothpaste, or Goalie markers; the Goalie logic and tests remain in the code for the next map pass.
+Stage 1 places 74 bubbles, a towel, and a walker. Floor 2 places toothpaste, walkers, and the corridor route. Floor 3 places soap, toothpaste, the Goalie arena, and the bath exit.
 
 ### Enemies and obstacles
 
@@ -73,7 +73,7 @@ Scores combine total completion time and total bubbles popped. Every run belongs
 
 ## Controls
 
-All actions can be played with the keyboard; some also accept the mouse.
+Gameplay is keyboard-only; menus also accept the mouse.
 
 | Action | Key |
 | --- | --- |
@@ -84,8 +84,9 @@ All actions can be played with the keyboard; some also accept the mouse.
 | Grab or release a ladder | E |
 | Climb up / down | Up and Down arrows (or W / S) |
 | Glide (after the towel) | Hold Space while falling |
-| Shoot (after the toothpaste) | X or left click |
-| Save and return to the menu | Esc |
+| Shoot (after the toothpaste) | X |
+| Pause / resume | P or Esc |
+| Save and return to the menu | Q while paused |
 | Menu navigation | Up / Down arrows and Enter, or left click |
 
 ---
@@ -243,24 +244,24 @@ Core Prototype and Final Build overlap from November 23 to 26 so boss and level 
 
 ## Status
 
-This checkout includes Stage 1. The maps for Stages 2 and 3 are empty.
+This checkout includes maps and state flow for all three floors, the Goalie fight, and the bath ending.
 
 - [x] Proposal submitted
 - [x] Main game loop, player movement, tile collision, and camera
 - [x] Console launcher and window menu with Continue
-- [x] Stage 1 bubble markers and HUD (74 bubbles)
-- [ ] Stage 1 walker and towel markers
+- [x] Stage 1 bubble, walker, and towel markers
 - [x] Goalie boss logic and automated tests
-- [ ] Goalie runtime arena and toothpaste pickup
+- [x] Goalie runtime arena and toothpaste pickup
 - [x] Goalie sprite sheets tracked
 - [ ] Goalie sprite rendering and animation
 - [x] Save, continue, and best-five high scores
-- [ ] Levels 2 and 3 and the ending scene
+- [x] Levels 2 and 3 maps and the ending scene
+- [ ] Interactive end-to-end playtest
 - [ ] Final installer built and tested on a clean PC
 - [ ] Music and sound effects
 - [ ] Final report, screenshots, and defense rehearsal
 
-Current limitations: the Stage 1 map does not place walkers or item pickups. The Goalie arena, later stages, ending, and audio are not available in this checkout.
+Current limitations: the integrated three-floor route has not been playtested end to end; the clean-PC installer, audio, and final report/screenshots remain unfinished. Some pickups and the Goalie still use simple drawn shapes where art is missing.
 
 ---
 
