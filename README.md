@@ -54,10 +54,10 @@ Lee starts in the library and works his way to the dormitory.
 | Level | Setting | Item | What it does |
 | --- | --- | --- | --- |
 | 1 | Library | Towel | Unlocks the glide ability for the rest of the game |
-| 2 | Dormitory corridors | Toothpaste | Unlocks a projectile attack with a short cooldown |
-| 3 | Dormitory bathrooms | Soap | The key to the bath, required to finish the game |
+| 2 | Hallway | Toothpaste | Unlocks a projectile attack with a short cooldown |
+| 3 | Bathrooms | Soap | The key to the bath, required to finish the game |
 
-Stage 1 places 74 bubbles, a towel, and a walker. Floor 2 places toothpaste, walkers, and the corridor route. Floor 3 places soap, toothpaste, the Goalie arena, and the bath exit.
+The Library has 74 bubbles, a towel, and a walker. Lee finds toothpaste and walkers in the Hallway. He carries the toothpaste into the Bathrooms, where he finds soap, the Goalie arena, and the bath exit.
 
 ### Enemies and obstacles
 
@@ -87,10 +87,11 @@ Gameplay is keyboard-only; menus also accept the mouse.
 | Shoot (after the toothpaste) | X |
 | Pause / resume | P or Esc |
 | Mute / unmute | M |
+| Restart the current floor | R while paused |
 | Save and return to the menu | Q while paused |
 | Menu navigation | Up / Down arrows and Enter, or left click |
 
-The game runs silently if audio is unavailable: a missing audio device or a missing `Assets/music` folder does not stop play.
+The game plays music and sound effects. It runs silently if the audio device or the `Assets/music` folder is unavailable.
 
 ---
 
@@ -101,7 +102,7 @@ The game runs silently if audio is unavailable: a missing audio device or a miss
 | Language | C (procedural) |
 | Graphics framework | raylib |
 | Build system | CMake |
-| Editor | Any editor. Code::Blocks is used for the final submission |
+| Editor | Any editor |
 | Version control | GitHub |
 | Version management and Scrum board | Taiga.io |
 | Deployment | Inno Setup |
@@ -255,19 +256,19 @@ This checkout includes maps and state flow for all three floors, the Goalie figh
 - [x] Main game loop, player movement, tile collision, and camera
 - [x] Console launcher and window menu with Continue
 - [x] Stage 1 bubble, walker, and towel markers
-- [x] Goalie boss logic and automated tests
-- [x] Goalie runtime arena and toothpaste pickup
+- [x] Goalie boss logic and automated test suite (13 CTest targets)
+- [x] Goalie arena in the Bathrooms and toothpaste pickup in the Hallway
 - [x] Goalie sprite sheets tracked
 - [x] Goalie sprite rendering and animation
 - [x] Save, continue, and best-five high scores
 - [x] Levels 2 and 3 maps and the ending scene
-- [ ] Interactive end-to-end playtest
-- [x] Final installer built from the staged Release package
+- [x] One keyboard playthrough from New Game to the bath ending
+- [ ] Final Inno Setup installer built for this checkout
 - [ ] Installed and launched from a physically clean PC
 - [x] Music and sound effects
 - [ ] Final report, screenshots, and defense rehearsal
 
-Current limitations: the integrated three-floor route has not been playtested end to end; the installer payload has been smoke-tested outside the source tree but not run on a physically clean PC; the final report and screenshots remain unfinished. Music and effects play, but their public-distribution terms still need sign-off. Pickups and the Goalie use the shipped sprites; the walker is built from rectangles as a book-shaped enemy.
+We smoke-tested the portable build outside the source tree. The clean-PC installer test, final report, and screenshots are still pending. Music and effects play, but their public-distribution terms still need sign-off. Pickups and the Goalie use the shipped sprites. The walker is built from rectangles as a book-shaped enemy.
 
 ---
 
@@ -295,4 +296,4 @@ Laboratory instructor: Mr. Ronnie M.  Ramirez II
 
 ## Academic Integrity
 
-All code and assets in this repository were created by the team. The team follows the course's academic integrity policy.
+The team wrote the code and drew the pixel art. Third-party audio sources are listed in `Assets/music/ATTRIBUTION.md`. The team follows the course's academic integrity policy.
