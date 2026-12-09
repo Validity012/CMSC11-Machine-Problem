@@ -126,6 +126,9 @@ bool stage1_library_load(int level, int *tiles_out, Vector2 *spawn_out) {
         }
     }
 
+    // Finish static collisions before enemies use the grid to find patrol lanes.
+    library_pillars_reset(tiles_out, current_map.width, current_map.height);
+
     return true;
 }
 
