@@ -1,4 +1,5 @@
 #include "library_tiles.h"
+#include "paths.h"
 #include "stage1_library.h" // For TILE_SIZE, PLAYER_HEIGHT
 
 static Texture2D tex_bg;
@@ -9,12 +10,12 @@ static Texture2D tex_pillar;
 static Texture2D tex_ladder;
 
 void library_tiles_init(void) {
-    tex_bg            = LoadTexture(ASSETS_PATH "sprites/block/bg.png");
-    tex_floor         = LoadTexture(ASSETS_PATH "sprites/block/floor.png");
-    tex_hanging_shelf = LoadTexture(ASSETS_PATH "sprites/block/hanging shelf.png");
-    tex_large_shelf   = LoadTexture(ASSETS_PATH "sprites/block/shelf.png");
-    tex_pillar        = LoadTexture(ASSETS_PATH "sprites/block/pillar.png");
-    tex_ladder        = LoadTexture(ASSETS_PATH "sprites/block/ladder.png");
+    tex_bg            = LoadTexture(asset_path("sprites/block/bg_stage1.png"));
+    tex_floor         = LoadTexture(asset_path("sprites/block/floor.png"));
+    tex_hanging_shelf = LoadTexture(asset_path("sprites/block/hanging shelf.png"));
+    tex_large_shelf   = LoadTexture(asset_path("sprites/block/shelf.png"));
+    tex_pillar        = LoadTexture(asset_path("sprites/block/pillar.png"));
+    tex_ladder        = LoadTexture(asset_path("sprites/block/ladder.png"));
 }
 
 void library_tiles_update(float dt) {

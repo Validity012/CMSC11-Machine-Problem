@@ -1,4 +1,5 @@
 #include "player_lee.h"
+#include "paths.h"
 #include "raylib.h"
 #include <math.h>
 
@@ -8,8 +9,11 @@ static int lee_frame = 0;
 static float lee_timer = 0.0f;
 
 void player_lee_init(void) {
-    tex_lee_run   = LoadTexture(ASSETS_PATH "sprites/effects/lee_run.png");
-    tex_lee_climb = LoadTexture(ASSETS_PATH "sprites/effects/lee_climb.png");
+    tex_lee_run = LoadTexture(asset_path("sprites/effects/lee_run.png"));
+
+    /* Without a climb sheet, rendering uses the run sheet. */
+    const char *climb_path = asset_path("sprites/effects/lee_climb.png");
+    tex_lee_climb = FileExists(climb_path) ? LoadTexture(climb_path) : (Texture2D){ 0 };
 }
 
 void player_lee_update(const player_t *p, float dt) {

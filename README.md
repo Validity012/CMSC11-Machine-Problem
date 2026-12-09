@@ -1,6 +1,6 @@
 # Lee Go!
 
-A keyboard-only, Mario-style 2D platformer written in procedural C with [raylib](https://www.raylib.com/).
+A Mario-style 2D platformer written in procedural C with [raylib](https://www.raylib.com/).
 
 Lee is a BS Computer Science student who has not showered in days, a streak too long and risky to share. Amid side eyes and stares in the library, he has only one thing on his mind: a shower. He must cross three levels of obstacles and enemies to reach the dormitory bathrooms, where a hockey goalie stands guard. The game is lighthearted, comedic, and safe for work.
 
@@ -29,7 +29,7 @@ Lee is a BS Computer Science student who has not showered in days, a streak too 
 
 ## Gameplay
 
-**Goal:** guide Lee through every level, collect the required item in each, and reach the shower and bath at the end. Defeat the Goalie in Level 3, watch the ending scene, and reach the bath to win.
+**Planned goal:** collect the required item in each level, defeat the Goalie in Level 3, and reach the bath.
 
 ### Core mechanics
 
@@ -73,16 +73,20 @@ Scores combine total completion time and total bubbles popped. Every run belongs
 
 ## Controls
 
-The game is keyboard only.
+All actions can be played with the keyboard; some also accept the mouse.
 
 | Action | Key |
 | --- | --- |
 | Move left / right | Left and Right arrows (or A / D) |
+| Run | Hold Left Shift while moving |
 | Jump | Space (hold for a higher jump) |
-| Glide (after the towel) | Hold Space while in the air |
-| Shoot (after the toothpaste) | X |
-| Pause | P or Esc |
-| Menu navigation | Up / Down arrows and Enter |
+| Stomp | Q while airborne |
+| Grab or release a ladder | E |
+| Climb up / down | Up and Down arrows (or W / S) |
+| Glide (after the towel) | Hold Space while falling |
+| Shoot (after the toothpaste) | X or left click |
+| Save and return to the menu | Esc |
+| Menu navigation | Up / Down arrows and Enter, or left click |
 
 ---
 
@@ -92,7 +96,7 @@ The game is keyboard only.
 | --- | --- |
 | Language | C (procedural) |
 | Graphics framework | raylib |
-| Build system | CMake 3.14 or newer |
+| Build system | CMake |
 | Editor | Any editor. Code::Blocks is used for the final submission |
 | Version control | GitHub |
 | Version management and Scrum board | Taiga.io |
@@ -105,7 +109,7 @@ The game is keyboard only.
 ### Requirements
 
 - A C compiler (MinGW-w64, MSVC, or GCC)
-- CMake 3.14 or newer
+- CMake 3.22 or newer when building raylib from source (CMake 3.14 or newer with a compatible raylib already installed).
 - raylib. CMake uses a local install when it finds one and downloads a compatible release otherwise.
 
 ### Build and run from source
@@ -115,9 +119,7 @@ The game is keyboard only.
 3. Build: `cmake --build build --config Debug`
 4. Run the executable. With the Visual Studio generator it is `build/Debug/CMSC11-Machine-Problem.exe`; with a single-config generator (Ninja, Makefiles) it is `build/CMSC11-Machine-Problem.exe`.
 
-The build must finish with zero errors and zero warnings.
-
-On launch, a short console window asks you to choose **New Game**, **Continue**, or **Quit**. The game window opens after that.
+On launch, the console prompts for **New Game**, **Continue** (if a save exists), or **Quit**. New Game opens the window menu; Continue resumes the saved run.
 
 ### Install from the installer
 
@@ -157,7 +159,7 @@ CMSC11-Machine-Problem/
 ├── include/             matching .h files
 ├── Assets/
 │   ├── sprites/         pixel art
-│   └── music/           music and sound effects
+│   └── music/           sprite archive; no playable audio
 ├── levels/              level1.txt, level2.txt, level3.txt
 └── installer/           Inno Setup script
 ```
@@ -241,7 +243,7 @@ Core Prototype and Final Build overlap from November 23 to 26 so boss and level 
 
 ## Status
 
-As of 2 December 2026, the Final Build is playable through Stage 1.
+This checkout includes Stage 1. The maps for Stages 2 and 3 are empty.
 
 - [x] Proposal submitted
 - [x] Main game loop, player movement, tile collision, and camera
@@ -250,14 +252,15 @@ As of 2 December 2026, the Final Build is playable through Stage 1.
 - [ ] Stage 1 walker and towel markers
 - [x] Goalie boss logic and automated tests
 - [ ] Goalie runtime arena and toothpaste pickup
-- [ ] Goalie sprite and animations
+- [x] Goalie sprite sheets tracked
+- [ ] Goalie sprite rendering and animation
 - [x] Save, continue, and best-five high scores
 - [ ] Levels 2 and 3 and the ending scene
 - [ ] Final installer built and tested on a clean PC
 - [ ] Music and sound effects
 - [ ] Final report, screenshots, and defense rehearsal
 
-Current limitations: Stage 1 has bubbles but still needs walker and towel markers plus a runtime Goalie arena/pickup. Goalie art, Levels 2 and 3, the ending scene, audio, and the clean-PC installer test remain unfinished.
+Current limitations: the Stage 1 map does not place walkers or item pickups. The Goalie arena, later stages, ending, and audio are not available in this checkout.
 
 ---
 
