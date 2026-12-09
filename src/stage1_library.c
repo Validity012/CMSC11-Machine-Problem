@@ -29,6 +29,30 @@ static void spawn_library_hazard(char tile, int col, int row) {
     }
 }
 
+/* Centre one camera axis on Lee, clamped inside the map so the view never
+   shows space beyond the level edges. The result is rounded to a whole screen
+   pixel so the tile grid lands on integer pixels instead of shimmering. */
+static float camera_axis_follow(float value, float half_view, float map_extent) {
+    float low  = half_view;
+    float high = map_extent - half_view;
+    float result = value;
+
+    if (high <= low) {
+        result = map_extent * 0.5f;   /* level smaller than the view: show it centred */
+    } else {
+        if (result < low)  result = low;
+        if (result > high) result = high;
+    }
+
+    result = roundf(result * camera.zoom) / camera.zoom;   /* whole-pixel steps */
+
+    if (high > low) {
+        if (result < low)  result = low;
+        if (result > high) result = high;
+    }
+    return result;
+}
+
 /* Load the art assets once, then bring in Stage 1. */
 void stage1_library_init(int *tiles_out, Vector2 *spawn_out) {
     library_tiles_init();
@@ -74,17 +98,15 @@ bool stage1_library_load(int level, int *tiles_out, Vector2 *spawn_out) {
         (float)((current_map.spawn_row + 1) * TILE_SIZE - PLAYER_HEIGHT)
     };
 
-    // Frame the spawn chunk without looking below a short map on the first frame.
-    int spawn_chunk   = current_map.spawn_row / 16;
+    // Frame the spawn point on both axes so the view opens on Lee.
     float half_view_w = (screen_w * 0.5f) / camera.zoom;
-    camera.target.x   = (spawn_out->x < half_view_w) ? half_view_w : spawn_out->x;
-    float map_h = (float)(current_map.height * TILE_SIZE);
-    float chunk_center = (spawn_chunk * 16.0f + 8.0f) * TILE_SIZE;
-    if (map_h <= chunk_h) {
-        camera.target.y = map_h * 0.5f;
-    } else {
-        camera.target.y = fminf(chunk_center, map_h - chunk_h * 0.5f);
-    }
+    float half_view_h = (screen_h * 0.5f) / camera.zoom;
+    float map_w       = (float)(current_map.width * TILE_SIZE);
+    float map_h       = (float)(current_map.height * TILE_SIZE);
+    camera.target.x = camera_axis_follow(spawn_out->x + PLAYER_WIDTH * 0.5f,
+                                         half_view_w, map_w);
+    camera.target.y = camera_axis_follow(spawn_out->y + PLAYER_HEIGHT * 0.5f,
+                                         half_view_h, map_h);
 
     // Clear collision array first.
     int total_tiles = current_map.width * current_map.height;
@@ -153,39 +175,26 @@ bool stage1_library_update(player_t *p, float dt) {
     Rectangle hitbox = { p->x, p->y, PLAYER_WIDTH, PLAYER_HEIGHT };
     library_pillars_update(p, dt, level_collision_grid, current_map.width, current_map.height);
 
-    // Smoothly follow Lee both horizontally and vertically
+    // Smoothly follow Lee on both axes, then keep the view inside the level.
     float target_x = p->x + PLAYER_WIDTH * 0.5f;
     float target_y = p->y + PLAYER_HEIGHT * 0.5f;
 
-    camera.target.x += (target_x - camera.target.x) * 8.0f * dt;
-    camera.target.y += (target_y - camera.target.y) * 8.0f * dt;
+    float follow = 8.0f * dt;
+    if (follow > 1.0f) follow = 1.0f;      /* a long frame must not overshoot */
+
+    camera.target.x += (target_x - camera.target.x) * follow;
+    camera.target.y += (target_y - camera.target.y) * follow;
 
     float half_view_w = (1280.0f * 0.5f) / camera.zoom;
     float half_view_h = (720.0f * 0.5f) / camera.zoom;
-    float map_w       = (float)(current_map.width * TILE_SIZE);
-    float map_h       = (float)(current_map.height * TILE_SIZE);
 
     camera.offset = (Vector2){ 1280.0f * 0.5f, 720.0f * 0.5f };
 
-    // Clamp horizontally to map boundaries
-    if (map_w <= half_view_w * 2.0f) {
-        camera.target.x = map_w * 0.5f;
-    } else {
-        if (camera.target.x < half_view_w) camera.target.x = half_view_w;
-        if (camera.target.x > map_w - half_view_w) camera.target.x = map_w - half_view_w;
-    }
-
-    // Keep the opening chunk pinned to the bottom of the screen. This shows
-    // the library floor instead of a second band of background arches.
-    const float chunk_h = 16.0f * TILE_SIZE;
-    if (target_y < chunk_h) {
-        camera.target.y = half_view_h;
-    } else if (map_h <= half_view_h * 2.0f) {
-        camera.target.y = map_h * 0.5f;
-    } else {
-        if (camera.target.y < half_view_h) camera.target.y = half_view_h;
-        if (camera.target.y > map_h - half_view_h) camera.target.y = map_h - half_view_h;
-    }
+    // Centre Lee on both axes, clamped to the map so neither edge shows void.
+    camera.target.x = camera_axis_follow(camera.target.x, half_view_w,
+                                         (float)(current_map.width * TILE_SIZE));
+    camera.target.y = camera_axis_follow(camera.target.y, half_view_h,
+                                         (float)(current_map.height * TILE_SIZE));
 
     return p->invulnerable_timer <= 0.0f && library_hazards_check_player_hit(hitbox);
 }
