@@ -231,6 +231,13 @@ void tile_draw_floor_auto(int col, int row, const level_map_t *map) {
 
 /* Shade the open tiles above a pit so the drop reads before the lava shows. */
 void tile_draw_pit_shaft(int col, int row, const level_map_t *map) {
+    // Only the Library has vertical pit shafts. On later floors '^' marks the
+    // bath drain, and shading the open tiles above it would hide the approved
+    // bathroom floor art.
+    if (theme_level != 1) {
+        return;
+    }
+
     // Count how many open tiles sit between this tile and the pit below it.
     int depth = 0;
     while (depth < 8 && level_map_at(map, col, row + depth) == '.') {
