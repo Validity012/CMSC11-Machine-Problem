@@ -353,21 +353,21 @@ static bool data_file_path(char path[PATH_SIZE], const char *name)
     return length >= 0 && length < PATH_SIZE;
 }
 
-/* Check if the user's save file exists. */
+/* Check whether the default save file exists. */
 bool save_exists(void)
 {
     char path[PATH_SIZE];
     return data_file_path(path, SAVE_NAME) && FileExists(path);
 }
 
-/* Write the user's save file. */
+/* Write the default save file. */
 bool save_write(const save_data_t *data)
 {
     char path[PATH_SIZE];
     return data_file_path(path, SAVE_NAME) && save_write_file(path, data);
 }
 
-/* Read the user's save file. */
+/* Read the default save file. */
 bool save_read(save_data_t *data)
 {
     char path[PATH_SIZE];
@@ -388,14 +388,14 @@ bool save_clear(void)
     return data_file_path(path, SAVE_NAME) && (remove(path) == 0 || errno == ENOENT);
 }
 
-/* Load the best runs from the user's score file. */
+/* Load the best runs from the default score file. */
 int scores_load(score_entry_t *entries, int max_entries)
 {
     char path[PATH_SIZE];
     return data_file_path(path, SCORES_NAME) ? scores_load_file(path, entries, max_entries) : 0;
 }
 
-/* Add a run to the user's score file. */
+/* Add a run to the default score file. */
 bool scores_add(float time, int bubbles)
 {
     char path[PATH_SIZE];

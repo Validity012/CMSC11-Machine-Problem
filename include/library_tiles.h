@@ -7,7 +7,7 @@
 #include <stdbool.h>
 #include <stddef.h> // Fixes 'NULL' undeclared error
 
-// Blueprint for a puzzle-piece drawing function
+/* Draws one map tile at (col, row). */
 typedef void (*TileDrawFn)(int col, int row, const level_map_t *map);
 
 typedef struct {
@@ -27,7 +27,6 @@ void library_tiles_set_level(int level);
 const TileDef *library_tiles_get_def(char symbol);
 void tile_draw_background(const level_map_t *map, Rectangle view);
 
-// Individual Puzzle-Piece Draw Helpers
 void tile_draw_floor_auto(int col, int row, const level_map_t *map);
 void tile_draw_pit_shaft(int col, int row, const level_map_t *map);
 void tile_draw_hazard_pit(int col, int row, const level_map_t *map);
