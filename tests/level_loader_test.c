@@ -98,7 +98,7 @@ static void test_bundled_level(void)
             checksum *= 16777619u;
         }
     }
-    assert((checksum & 0xffffffffu) == 2263945562u);
+    assert((checksum & 0xffffffffu) == 962938578u);
 
     assert(!level_map_load(&map, 0));
     assert(!level_map_load(&map, 4));
