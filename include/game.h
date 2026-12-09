@@ -8,7 +8,11 @@
 
 typedef enum {
     STATE_MENU,
-    STATE_GAMEPLAY
+    STATE_GAMEPLAY,
+    STATE_PAUSED,
+    STATE_LEVEL_CLEAR,
+    STATE_GAME_OVER,
+    STATE_ENDING
 } GameState;
 
 #define STAGE1_MAX_WALKERS 32
@@ -23,8 +27,9 @@ typedef struct {
     Vector2 stage1_spawn;
     player_t player;
     int level; /* Current level number. */
-    bool exit_latched; /* Prevents retrying an unavailable next level every frame. */
+    player_t floor_entry_player; /* Progress restored by Restart Floor. */
     float elapsed;
+    float floor_elapsed;
     float save_error_timer;
     walker_t walkers[STAGE1_MAX_WALKERS];
     int walker_count;
@@ -35,6 +40,8 @@ typedef struct {
     bool towel_placed;
     Vector2 toothpaste_position;
     bool toothpaste_placed;
+    Vector2 soap_position;
+    bool soap_placed;
     projectile_t shots[PROJECTILE_SLOTS];
     goalie_t goalie;
     goalie_shot_t goalie_shots[GOALIE_MAX_SHOTS];
