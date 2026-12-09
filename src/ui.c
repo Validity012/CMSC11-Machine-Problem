@@ -95,6 +95,19 @@ void ui_draw_hud(const player_t *player, int level, float elapsed,
     }
 }
 
+/* Draw the boss tell as a wide slip so it is readable while dodging. */
+void ui_draw_telegraph(const char *text)
+{
+    if (text == NULL || text[0] == '\0') {
+        return;
+    }
+
+    int width = MeasureText(text, 24);
+    int x = (CANVAS_WIDTH - width) / 2;
+    draw_box(x - 20, 590, width + 40, 42, PAPER_COLOR, DANGER_COLOR);
+    DrawText(text, x, 599, 24, DANGER_COLOR);
+}
+
 /* Keep the world visible but quiet under a checkout slip. */
 static void dim_scene(void)
 {
