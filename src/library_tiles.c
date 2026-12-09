@@ -192,8 +192,6 @@ void tile_draw_background(const level_map_t *map, Rectangle view) {
     }
 }
 
-// --- INDIVIDUAL PUZZLE-PIECE HELPERS ---
-
 void tile_draw_floor_auto(int col, int row, const level_map_t *map) {
     char above = level_map_at(map, col, row - 1);
     char below = level_map_at(map, col, row + 1);
@@ -239,7 +237,7 @@ void tile_draw_pit_shaft(int col, int row, const level_map_t *map) {
         return;
     }
 
-    // Count how many open tiles sit between this tile and the pit below it.
+    // Shade only when a pit sits within eight tiles below this one.
     int depth = 0;
     while (depth < 8 && level_map_at(map, col, row + depth) == '.') {
         depth++;
@@ -320,7 +318,7 @@ void tile_draw_pillar(int col, int row, const level_map_t *map) {
 }
 
 void tile_draw_hanging_shelf(int col, int row, const level_map_t *map) {
-    // Anchor check: only draw at the leftmost 'L' (treat 'd' as part of the same shelf)
+    /* Draw once from the leftmost tile; 'd' continues the same shelf. */
     char left = level_map_at(map, col - 1, row);
     if (left == 'L' || left == 'd') return;
 
@@ -334,7 +332,7 @@ void tile_draw_hanging_shelf(int col, int row, const level_map_t *map) {
 }
 
 void tile_draw_large_shelf(int col, int row, const level_map_t *map) {
-    // Anchor check: only draw at the leftmost 'B'
+    /* Draw once from the leftmost 'B'. */
     if (level_map_at(map, col - 1, row) == 'B') return;
 
     Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE), 6.0f * TILE_SIZE, 3.0f * TILE_SIZE };

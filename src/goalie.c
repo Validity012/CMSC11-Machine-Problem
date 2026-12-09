@@ -208,8 +208,7 @@ bool goalie_spawn(goalie_t *boss, const int *tiles, int cols, int rows,
 }
 
 /*
- * Purpose: Provide Lee's current horizontal center so attacks aim cleanly
- *          and stay idle until Lee approaches the boss arena.
+ * Purpose: Remember Lee's center X so the next attack can aim at it.
  * Parameters: boss (by address, modified), player_center_x (by value).
  * Returns: nothing.
  */

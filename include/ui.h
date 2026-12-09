@@ -4,8 +4,7 @@
 #include "raylib.h"
 #include "player.h"
 
-/* Frozen interface for the ship build.
- * Gameplay code owns state; this module only draws screens and the HUD. */
+/* UI drawing only. Gameplay owns the state; this module owns the screens. */
 
 /* Load the shared HUD/result sprites once with the rest of the game art. */
 void ui_load_assets(void);

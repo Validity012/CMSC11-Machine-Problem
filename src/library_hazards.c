@@ -177,14 +177,14 @@ Vector2 library_hazards_wind_force(Vector2 player_center) {
 }
 
 void library_hazards_update(Vector2 player_pos, float dt) {
-    // Animate wind (cycles through the 4 frames of wind.png)
+    // Four-frame wind loop.
     wind_timer += dt;
     if (wind_timer >= 0.10f) {
         wind_timer = 0.0f;
         wind_frame = (wind_frame + 1) % WIND_FRAMES;
     }
 
-    // 0. Update Rotating Ceiling Fans (continuous 360-degree spin at 2x speed)
+    // Ceiling fans spin continuously; the angle wraps at 360.
     for (int i = 0; i < ceiling_fan_count; i++) {
         CeilingFan *cf = &ceiling_fans[i];
         cf->angle += CFAN_SPIN_SPEED * dt;
@@ -196,7 +196,7 @@ void library_hazards_update(Vector2 player_pos, float dt) {
     // Full 32-row map height so lower-floor hazards don't vanish early
     float floor_limit = (float)(32 * TILE_SIZE);
 
-    // 1. Update Falling Books
+    // Falling books.
     for (int i = 0; i < MAX_FALLING_BOOKS; i++) {
         FallingBook *b = &books[i];
         if (!b->active) continue;
@@ -229,7 +229,7 @@ void library_hazards_update(Vector2 player_pos, float dt) {
         }
     }
 
-    // 2. Update Falling Boulders & Rolling Balls
+    // Boulders and rolling balls.
     for (int i = 0; i < MAX_HAZARD_BALLS; i++) {
         HazardBall *ball = &balls[i];
         if (!ball->active) continue;
@@ -261,7 +261,7 @@ void library_hazards_update(Vector2 player_pos, float dt) {
 }
 
 void library_hazards_render(void) {
-    // Current frame slice from the 4-frame horizontal wind.png sheet
+    // Current frame from the four-frame wind sheet.
     Rectangle wind_src = { 0 };
     if (tex_wind.id > 0) {
         float frame_w = (float)tex_wind.width / (float)WIND_FRAMES;
@@ -273,7 +273,7 @@ void library_hazards_render(void) {
         };
     }
 
-    // 0a. Render Stand Fans + horizontal wind stream blowing right
+    // Stand fans and their wind stream.
     float fan_h = (float)PLAYER_HEIGHT;
     float fan_w = (float)TILE_SIZE * 1.25f;
     float wind_w = (float)TILE_SIZE * WIND_REACH_TILES;
@@ -297,7 +297,7 @@ void library_hazards_render(void) {
         }
     }
 
-    // 0b. Render Ceiling/Wall Fans + rotating wind stream locked to fan angle
+    // Ceiling fans: the wind stream turns with the fan.
     float scale     = 1.6f;
     float cfan_size = (float)TILE_SIZE * scale;
     Vector2 origin  = { cfan_size * 0.5f, cfan_size * 0.5f };
@@ -323,7 +323,7 @@ void library_hazards_render(void) {
         }
     }
 
-    // 1. Render Books
+    // Books.
     float book_size = (float)TILE_SIZE * 0.75f;
     for (int i = 0; i < MAX_FALLING_BOOKS; i++) {
         FallingBook *b = &books[i];
@@ -340,7 +340,7 @@ void library_hazards_render(void) {
         }
     }
 
-    // 2. Render Balls / Boulders
+    // Balls and boulders.
     for (int i = 0; i < MAX_HAZARD_BALLS; i++) {
         HazardBall *ball = &balls[i];
         if (!ball->active) continue;
