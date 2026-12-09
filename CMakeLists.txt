@@ -95,7 +95,7 @@ if(BUILD_TESTING)
     target_link_libraries(goalie_test PRIVATE raylib)
     add_test(NAME goalie COMMAND goalie_test)
 
-    add_executable(library_pillars_test tests/library_pillars_test.c src/library_pillars.c)
+    add_executable(library_pillars_test tests/library_pillars_test.c src/library_pillars.c src/paths.c)
     target_include_directories(library_pillars_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(library_pillars_test PRIVATE raylib)
     target_compile_definitions(library_pillars_test PRIVATE
@@ -113,7 +113,7 @@ if(BUILD_TESTING)
     )
     add_test(NAME level_loader COMMAND level_loader_test)
 
-    add_executable(library_wind_test tests/library_wind_test.c src/library_hazards.c src/player.c)
+    add_executable(library_wind_test tests/library_wind_test.c src/library_hazards.c src/player.c src/paths.c)
     target_include_directories(library_wind_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(library_wind_test PRIVATE raylib)
     target_compile_definitions(library_wind_test PRIVATE
