@@ -381,6 +381,8 @@ void game_update(game_t *game) {
                 game->level_clear_error_timer -= GetFrameTime();
             }
             if (IsKeyPressed(KEY_ESCAPE)) {
+                // Keep the cleared floor so Continue resumes on the next one.
+                save_run(game);
                 show_menu(game);
             } else if (enter_pressed() && !game_load_level(game, game->level + 1)) {
                 // Stay on the clear screen and say why instead of skipping ahead.

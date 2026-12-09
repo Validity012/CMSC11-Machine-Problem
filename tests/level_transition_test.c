@@ -65,7 +65,7 @@ static void test_level_transition(void)
                    stage1_library_get_char(goalie_col, bottom + 1) == 'G') {
                 bottom++;
             }
-            goalie_t boss;
+            goalie_t boss = { 0 };
             assert(goalie_spawn(&boss, tiles, widths[i], heights[i],
                                 goalie_col, bottom));
             assert(boss.alive);
