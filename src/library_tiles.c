@@ -6,7 +6,6 @@
 
 static Texture2D tex_bg;
 static Texture2D tex_floor;
-static Texture2D tex_wall;
 static Texture2D tex_hanging_shelf;
 static Texture2D tex_large_shelf;
 static Texture2D tex_pillar;
@@ -15,24 +14,15 @@ static Texture2D tex_ladder;
 /* Floor 1 is the library; floors 2 and 3 need their own room tone. */
 static int theme_level = 1;
 
-/* Wall and floor tones for the dormitory floors. */
-static const Color HALL_WALL_TINT   = { 226, 207, 178, 255 };
-static const Color HALL_WASH        = { 243, 231, 208, 216 };
-static const Color HALL_FLOOR_TINT  = { 226, 198, 166, 255 };
-static const Color HALL_MASS        = { 44, 31, 24, 255 };
-static const Color HALL_TRIM        = { 101, 66, 45, 255 };
-static const Color BATH_WALL_TINT   = { 226, 242, 238, 255 };
-static const Color BATH_WASH        = { 255, 255, 255, 52 };
-static const Color BATH_FLOOR_TINT  = { 192, 218, 214, 255 };
-static const Color BATH_MASS        = { 27, 45, 45, 255 };
-static const Color BATH_GROUT       = { 155, 189, 184, 120 };
-static const Color BATH_BASE        = { 172, 207, 202, 255 };
-static const Color BATH_BASE_EDGE   = { 111, 150, 146, 255 };
+/* Surface tints sit above the darker solid mass on each dorm floor. */
+static const Color HALL_FLOOR_TINT = { 218, 187, 146, 255 };
+static const Color HALL_MASS = { 76, 56, 42, 255 };
+static const Color BATH_FLOOR_TINT = { 177, 218, 211, 255 };
+static const Color BATH_MASS = { 38, 65, 63, 255 };
 
 void library_tiles_init(void) {
     tex_bg            = LoadTexture(asset_path("sprites/block/bg_stage1.png"));
     tex_floor         = LoadTexture(asset_path("sprites/block/floor.png"));
-    tex_wall          = LoadTexture(asset_path("sprites/block/wall_initial_design.png"));
     tex_hanging_shelf = LoadTexture(asset_path("sprites/block/hanging shelf.png"));
     tex_large_shelf   = LoadTexture(asset_path("sprites/block/shelf.png"));
     tex_pillar        = LoadTexture(asset_path("sprites/block/pillar.png"));
@@ -46,60 +36,6 @@ void library_tiles_update(float dt) {
 /* Clamp the chosen floor to the three shipped stages. */
 void library_tiles_set_level(int level) {
     theme_level = (level >= 1 && level <= 3) ? level : 1;
-}
-
-/* Return the world-space top of a column's lowest solid run (the floor). */
-static bool floor_surface_y(const level_map_t *map, int col, float *out_y) {
-    if (map == NULL || out_y == NULL || col < 0 || col >= map->width) {
-        return false;
-    }
-
-    // Walk up from the bottom edge until the solid floor mass ends.
-    int row = map->height - 1;
-    while (row >= 0 && level_map_at(map, col, row) == '#') {
-        row--;
-    }
-    if (row < 0 || row == map->height - 1) {
-        return false;
-    }
-
-    // Pits, exits and water break the wall base, so leave those edges bare.
-    char above = level_map_at(map, col, row);
-    if (above == '^' || above == 'E' || above == '~') {
-        return false;
-    }
-
-    *out_y = (float)((row + 1) * TILE_SIZE);
-    return true;
-}
-
-/* Tile the tracked stone-wall texture across the visible rectangle. */
-static void draw_wall_cells(const level_map_t *map, Rectangle view,
-                            float cell_w, float cell_h, Color tint) {
-    if (tex_wall.id == 0 || map == NULL) {
-        return;
-    }
-
-    Rectangle src = { 0.0f, 0.0f, (float)tex_wall.width, (float)tex_wall.height };
-    int first_col = (int)floorf(view.x / cell_w);
-    int last_col  = (int)ceilf((view.x + view.width) / cell_w);
-    int first_row = (int)floorf(view.y / cell_h);
-    int last_row  = (int)ceilf((view.y + view.height) / cell_h);
-
-    // Keep the loop inside the loaded map instead of painting the void.
-    int max_col = (int)ceilf((float)(map->width * TILE_SIZE) / cell_w);
-    int max_row = (int)ceilf((float)(map->height * TILE_SIZE) / cell_h);
-    if (first_col < 0) first_col = 0;
-    if (first_row < 0) first_row = 0;
-    if (last_col > max_col) last_col = max_col;
-    if (last_row > max_row) last_row = max_row;
-
-    for (int row = first_row; row < last_row; row++) {
-        for (int col = first_col; col < last_col; col++) {
-            Rectangle dst = { (float)col * cell_w, (float)row * cell_h, cell_w, cell_h };
-            DrawTexturePro(tex_wall, src, dst, (Vector2){ 0.0f, 0.0f }, 0.0f, tint);
-        }
-    }
 }
 
 /* Floor 1 keeps the arched library windows. */
@@ -131,82 +67,112 @@ static void draw_library_background(const level_map_t *map) {
     }
 }
 
-/* Floor 2 is a dorm corridor: plaster blocks and a wooden skirting board. */
-static void draw_hallway_background(const level_map_t *map, Rectangle view) {
-    // Dark grout sits under the large plaster blocks.
-    DrawRectangleRec(view, (Color){ 71, 55, 44, 255 });
-    draw_wall_cells(map, view, TILE_SIZE * 2.0f, TILE_SIZE * 3.0f, HALL_WALL_TINT);
-
-    // A warm wash keeps the corridor brighter than the library glass.
-    DrawRectangleRec(view, HALL_WASH);
-
-    // The skirting board follows the lowest solid run in each column.
-    int first_col = (int)floorf(view.x / TILE_SIZE);
-    int last_col  = (int)ceilf((view.x + view.width) / TILE_SIZE);
-    for (int col = first_col; col < last_col; col++) {
-        float floor_y;
-        if (!floor_surface_y(map, col, &floor_y)) {
-            continue;
+/* Draw a bank of recessed dorm lockers behind the middle route. */
+static void draw_lockers(int x, int y)
+{
+    const Color frame = { 140, 110, 82, 255 };
+    const Color door = { 188, 157, 119, 255 };
+    DrawRectangle(x - 4, y + 5, 160, 133, frame);
+    for (int i = 0; i < 3; i++) {
+        int left = x + i * 52;
+        DrawRectangle(left, y, 48, 130, door);
+        DrawRectangle(left, y, 48, 3, (Color){ 217, 190, 151, 255 });
+        for (int vent = 0; vent < 3; vent++) {
+            DrawRectangle(left + 12, y + 16 + vent * 6, 24, 2, frame);
         }
-
-        Rectangle band = {
-            (float)(col * TILE_SIZE), floor_y - 38.0f, (float)TILE_SIZE, 38.0f
-        };
-        if (tex_floor.id > 0) {
-            Rectangle src = { 0.0f, 0.0f, (float)tex_floor.width, (float)tex_floor.height };
-            DrawTexturePro(tex_floor, src, band, (Vector2){ 0.0f, 0.0f }, 0.0f, HALL_TRIM);
-        } else {
-            DrawRectangleRec(band, HALL_TRIM);
-        }
-
-        // A dark chair rail caps the skirting board.
-        DrawRectangleRec(
-            (Rectangle){ band.x, floor_y - 42.0f, band.width, 4.0f },
-            (Color){ 52, 33, 24, 255 }
-        );
+        DrawRectangle(left + 35, y + 68, 4, 12, frame);
     }
 }
 
-/* Floor 3 is a tiled bathhouse: pale ceramic, grout, and a wet base band. */
-static void draw_bath_background(const level_map_t *map, Rectangle view) {
-    // Ceramic base colour shows through the faint stone mottling.
-    DrawRectangleRec(view, (Color){ 211, 230, 226, 255 });
-    draw_wall_cells(map, view, TILE_SIZE * 2.0f, TILE_SIZE * 3.0f,
-                    (Color){ 255, 255, 255, 48 });
-    DrawRectangleRec(view, BATH_WASH);
+/* Linen rails, lockers and service grilles mark the three hallway sections. */
+static void draw_hallway_background(Rectangle view)
+{
+    const Color plaster = { 231, 217, 186, 255 };
+    const Color lower_wall = { 201, 178, 145, 255 };
+    const Color trim = { 149, 110, 76, 255 };
+    int left = (int)view.x;
+    int width = (int)ceilf(view.width) + 2;
 
-    // Grout every two tiles gives the walls their bathroom scale.
-    float grid = (float)(TILE_SIZE * 2);
-    float start_x = floorf(view.x / grid) * grid;
-    float start_y = floorf(view.y / grid) * grid;
-    for (float x = start_x; x <= view.x + view.width; x += grid) {
-        DrawRectangleRec((Rectangle){ x, view.y, 1.0f, view.height }, BATH_GROUT);
-    }
-    for (float y = start_y; y <= view.y + view.height; y += grid) {
-        DrawRectangleRec((Rectangle){ view.x, y, view.width, 1.0f }, BATH_GROUT);
+    /* The continuous rail stays level across the stairwell and shaft. */
+    DrawRectangleRec(view, plaster);
+    DrawRectangle(left, 335, width, 350, lower_wall);
+    DrawRectangle(left, 330, width, 5, trim);
+    DrawRectangle(left, 335, width, 2, (Color){ 245, 228, 194, 255 });
+    for (int x = left / 96 * 96; x < left + width; x += 96) {
+        DrawRectangle(x, 337, 2, 344, Fade(trim, 0.24f));
     }
 
-    // A pale wainscot with a dark rim sits above each column's floor.
-    int first_col = (int)floorf(view.x / TILE_SIZE);
-    int last_col  = (int)ceilf((view.x + view.width) / TILE_SIZE);
-    for (int col = first_col; col < last_col; col++) {
-        float floor_y;
-        if (!floor_surface_y(map, col, &floor_y)) {
-            continue;
+    /* The first rail sits behind the practice stairwell. */
+    for (int x = 100; x < 1000; x += 304) {
+        DrawRectangle(x, 310, 164, 5, trim);
+        for (int i = 0; i < 3; i++) {
+            int peg = x + 20 + i * 54;
+            DrawRectangle(peg, 315, 5, 12, trim);
         }
+        DrawRectangle(x + 27, 314, 38, 44, (Color){ 199, 162, 133, 255 });
+        DrawRectangle(x + 30, 345, 32, 3, (Color){ 222, 190, 157, 255 });
+    }
 
-        float x = (float)(col * TILE_SIZE);
-        DrawRectangleRec(
-            (Rectangle){ x, floor_y - 52.0f, (float)TILE_SIZE, 52.0f }, BATH_BASE
-        );
-        DrawRectangleRec(
-            (Rectangle){ x, floor_y - 56.0f, (float)TILE_SIZE, 4.0f }, BATH_BASE_EDGE
-        );
-        // The darker strip reads as the wet edge of the bath floor.
-        DrawRectangleRec(
-            (Rectangle){ x, floor_y - 14.0f, (float)TILE_SIZE, 14.0f },
-            (Color){ 139, 178, 173, 255 }
-        );
+    /* Leave the long shaft open, with vents high on its back wall. */
+    for (int x = 1040; x < 1880; x += 224) {
+        draw_lockers(x, 255);
+    }
+    for (int x = 2020; x < 3000; x += 260) {
+        DrawRectangle(x, 206, 116, 38, trim);
+        DrawRectangle(x + 3, 209, 110, 32, lower_wall);
+        for (int slat = 0; slat < 4; slat++) {
+            DrawRectangle(x + 12, 214 + slat * 6, 92, 2, trim);
+        }
+    }
+}
+
+/* Draw a shallow basin and mirror into the back wall by the opening steps. */
+static void draw_wash_station(int x, int y)
+{
+    const Color edge = { 122, 158, 151, 255 };
+    const Color enamel = { 218, 234, 226, 255 };
+    DrawRectangle(x + 9, y, 70, 72, edge);
+    DrawRectangle(x + 13, y + 4, 62, 64, (Color){ 176, 201, 197, 255 });
+    const float left = (float)x;
+    const float top = (float)y;
+    DrawLineEx((Vector2){ left + 24, top + 46 },
+               (Vector2){ left + 58, top + 15 }, 3,
+               (Color){ 201, 220, 215, 255 });
+    DrawRectangle(x + 42, y + 86, 7, 17, edge);
+    DrawRectangle(x + 42, y + 86, 17, 4, edge);
+    DrawRectangleRounded((Rectangle){ left, top + 100, 88, 25 }, 0.6f, 6, edge);
+    DrawRectangleRounded((Rectangle){ left + 2, top + 100, 84, 18 }, 0.6f, 6, enamel);
+    DrawRectangle(x + 42, y + 124, 8, 25, edge);
+}
+
+/* Upper paint and lower ceramic follow the Professor HUD reference. */
+static void draw_bath_background(Rectangle view)
+{
+    const Color wall = { 166, 188, 181, 255 };
+    const Color tile = { 196, 218, 214, 255 };
+    const Color grout = { 149, 181, 174, 255 };
+    int left = (int)view.x;
+    int width = (int)ceilf(view.width) + 2;
+
+    /* The grout starts at the wainscot line, leaving warnings on quiet paint. */
+    DrawRectangleRec(view, wall);
+    DrawRectangle(left, 246, width, 500, tile);
+    for (int x = left / 46 * 46; x < left + width; x += 46) {
+        DrawRectangle(x, 246, 1, 500, grout);
+    }
+    for (int y = 246; y <= 746; y += 44) {
+        DrawRectangle(left, y, width, 1, grout);
+    }
+
+    /* Sinks mark the approach, stall doors the bypass, and the arena stays clear. */
+    draw_wash_station(124, 270);
+    draw_wash_station(240, 270);
+    draw_wash_station(682, 227);
+    for (int x = 1130; x <= 1610; x += 120) {
+        DrawRectangle(x - 4, 257, 113, 145, grout);
+        DrawRectangle(x, 260, 103, 135, (Color){ 162, 191, 184, 255 });
+        DrawRectangle(x + 5, 260, 3, 135, (Color){ 183, 209, 201, 255 });
+        DrawRectangle(x + 84, 325, 9, 3, (Color){ 111, 149, 142, 255 });
     }
 }
 
@@ -217,9 +183,9 @@ void tile_draw_background(const level_map_t *map, Rectangle view) {
     }
 
     if (theme_level == 2) {
-        draw_hallway_background(map, view);
+        draw_hallway_background(view);
     } else if (theme_level == 3) {
-        draw_bath_background(map, view);
+        draw_bath_background(view);
     } else {
         draw_library_background(map);
     }
@@ -249,11 +215,17 @@ void tile_draw_floor_auto(int col, int row, const level_map_t *map) {
     if (is_top && tex_floor.id > 0) {
         Rectangle src = { 0.0f, 0.0f, (float)tex_floor.width, (float)tex_floor.height };
         DrawTexturePro(tex_floor, src, dst, (Vector2){0, 0}, 0.0f, tint);
-    } else if (is_bottom && tex_floor.id > 0) {
+    } else if (theme_level == 1 && is_bottom && tex_floor.id > 0) {
         Rectangle src = { 0.0f, 0.0f, (float)tex_floor.width, -(float)tex_floor.height };
         DrawTexturePro(tex_floor, src, dst, (Vector2){0, 0}, 0.0f, tint);
     } else {
         DrawRectangleRec(dst, mass);
+    }
+
+    /* A pale cap marks the exact landing height on the dorm platforms. */
+    if (is_top && theme_level != 1) {
+        Color edge = (Color){ 180, 213, 199, 255 };
+        DrawRectangleRec((Rectangle){ dst.x, dst.y, dst.width, 3 }, edge);
     }
 }
 
@@ -378,8 +350,19 @@ void tile_draw_ladder(int col, int row, const level_map_t *map) {
 void tile_draw_exit_door(int col, int row, const level_map_t *map) {
     (void)map;
     Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE) - TILE_SIZE, (float)TILE_SIZE, (float)TILE_SIZE * 2.0f };
-    DrawRectangleRec(dst, GREEN);
-    DrawRectangleLinesEx(dst, 2.0f, DARKGREEN);
+    /* Match the boards' framed doors on the dorm floors. */
+    if (theme_level == 1) {
+        DrawRectangleRec(dst, GREEN);
+        DrawRectangleLinesEx(dst, 2.0f, DARKGREEN);
+        return;
+    }
+    Color frame = theme_level == 2 ? HALL_MASS : BATH_MASS;
+    Color panel = theme_level == 2 ? (Color){ 221, 184, 123, 255 }
+                                   : (Color){ 156, 200, 190, 255 };
+    DrawRectangleRec(dst, frame);
+    DrawRectangle((int)dst.x + 3, (int)dst.y + 3, TILE_SIZE - 6,
+                  (int)dst.height - 3, panel);
+    DrawRectangle((int)dst.x + TILE_SIZE - 10, (int)dst.y + 33, 4, 4, frame);
 }
 
 static const TileDef TILE_REGISTRY[] = {
@@ -410,7 +393,6 @@ const TileDef *library_tiles_get_def(char symbol) {
 void library_tiles_cleanup(void) {
     UnloadTexture(tex_bg);
     UnloadTexture(tex_floor);
-    UnloadTexture(tex_wall);
     UnloadTexture(tex_hanging_shelf);
     UnloadTexture(tex_large_shelf);
     UnloadTexture(tex_pillar);

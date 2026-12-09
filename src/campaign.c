@@ -47,10 +47,10 @@ const char *campaign_exit_hint(int level, const campaign_progress_t *progress)
 
     // Each early floor names the one item that the player still needs.
     if (level == 1 && !progress->has_towel) {
-        return "Find the towel before leaving the library.";
+        return "Find the towel before leaving the Library.";
     }
     if (level == 2 && !progress->has_toothpaste) {
-        return "Find the toothpaste before leaving the corridor.";
+        return "Find the toothpaste before leaving the Hallway.";
     }
 
     // The final door reports the exact missing bath requirement.

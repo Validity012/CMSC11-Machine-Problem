@@ -74,11 +74,17 @@ bool stage1_library_load(int level, int *tiles_out, Vector2 *spawn_out) {
         (float)((current_map.spawn_row + 1) * TILE_SIZE - PLAYER_HEIGHT)
     };
 
-    // Start vertically centered on the first chunk and clamp to the far-left wall.
+    // Frame the spawn chunk without looking below a short map on the first frame.
     int spawn_chunk   = current_map.spawn_row / 16;
     float half_view_w = (screen_w * 0.5f) / camera.zoom;
     camera.target.x   = (spawn_out->x < half_view_w) ? half_view_w : spawn_out->x;
-    camera.target.y   = (spawn_chunk * 16.0f + 8.0f) * TILE_SIZE;
+    float map_h = (float)(current_map.height * TILE_SIZE);
+    float chunk_center = (spawn_chunk * 16.0f + 8.0f) * TILE_SIZE;
+    if (map_h <= chunk_h) {
+        camera.target.y = map_h * 0.5f;
+    } else {
+        camera.target.y = fminf(chunk_center, map_h - chunk_h * 0.5f);
+    }
 
     // Clear collision array first.
     int total_tiles = current_map.width * current_map.height;

@@ -230,7 +230,7 @@ static void draw_library_scene(void)
 
     /* Keep the route caption and frame over the sprite scene. */
     DrawRectangle(740, 650, 520, 50, INK_COLOR);
-    DrawText("LIBRARY  /  DORM CORRIDOR  /  DORM BATHS", 756, 666, 15, PAPER_COLOR);
+    DrawText("LIBRARY  /  HALLWAY  /  BATHROOMS", 756, 666, 15, PAPER_COLOR);
     DrawRectangleLinesEx((Rectangle){ SCENE_X, 0, SCENE_WIDTH, FLOOR_Y + 120 }, 2, INK_COLOR);
 }
 
@@ -288,10 +288,9 @@ void draw_menu(void)
     DrawRectangle(0, 0, PANEL_WIDTH, 720, PAPER_COLOR);
     draw_library_scene();
 
-    /* Kicker, two-line title, and the run's promise. */
+    /* The title and short premise sit above the menu rows. */
     DrawText("CMSC 11 / MACHINE PROBLEM", ROW_X, 52, 14, MAROON_COLOR);
-    DrawText("LEE", ROW_X, 78, 64, INK_COLOR);
-    DrawText("GO!", ROW_X, 140, 64, INK_COLOR);
+    DrawText("Lee Go!", ROW_X, 96, 76, INK_COLOR);
     DrawText("Lee is overdue for a bath.", ROW_X, 224, 21, INK_COLOR);
     DrawText("Three floors stand in the way.", ROW_X, 250, 21, INK_COLOR);
     DrawRectangle(ROW_X, 292, ROW_WIDTH, 2, WOOD_COLOR);
