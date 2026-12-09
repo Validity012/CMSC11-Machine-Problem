@@ -3,18 +3,18 @@
 
 #include "raylib.h"
 #include "level_loader.h"
-#include "player.h" // Brings in TILE_EMPTY, TILE_SOLID, TILE_PIT
+#include "player.h" /* TILE_EMPTY, TILE_SOLID, TILE_PIT */
 #include <stdbool.h>
 #include <stddef.h> // Fixes 'NULL' undeclared error
 
-// Blueprint for a puzzle-piece drawing function
+/* Draws one map tile at (col, row). */
 typedef void (*TileDrawFn)(int col, int row, const level_map_t *map);
 
 typedef struct {
     char symbol;
-    int collision;     // Uses TILE_EMPTY, TILE_SOLID, TILE_PIT from player.h
-    int height_tiles;  // How many tiles tall its solid hitbox is
-    TileDrawFn draw;   // The helper function that draws it
+    int collision;     /* TILE_EMPTY, TILE_SOLID, or TILE_PIT */
+    int height_tiles;  /* Solid height in tiles */
+    TileDrawFn draw;   /* NULL when the tile has no sprite */
 } TileDef;
 
 void library_tiles_init(void);
@@ -27,7 +27,6 @@ void library_tiles_set_level(int level);
 const TileDef *library_tiles_get_def(char symbol);
 void tile_draw_background(const level_map_t *map, Rectangle view);
 
-// Individual Puzzle-Piece Draw Helpers
 void tile_draw_floor_auto(int col, int row, const level_map_t *map);
 void tile_draw_pit_shaft(int col, int row, const level_map_t *map);
 void tile_draw_hazard_pit(int col, int row, const level_map_t *map);

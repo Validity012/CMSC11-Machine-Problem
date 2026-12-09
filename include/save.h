@@ -21,7 +21,7 @@ typedef struct {
     int bubbles;
 } score_entry_t;
 
-/* Default files live next to the executable. */
+/* Default save and score files in the per-user data directory. */
 bool save_exists(void);
 bool save_is_valid(void);
 bool save_write(const save_data_t *data);

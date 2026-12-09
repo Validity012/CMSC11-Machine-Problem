@@ -108,7 +108,7 @@ bool stage1_library_load(int level, int *tiles_out, Vector2 *spawn_out) {
     camera.target.y = camera_axis_follow(spawn_out->y + PLAYER_HEIGHT * 0.5f,
                                          half_view_h, map_h);
 
-    // Clear collision array first.
+    // Clear any stale collision data before rebuilding the map.
     int total_tiles = current_map.width * current_map.height;
     for (int i = 0; i < total_tiles; i++) {
         tiles_out[i] = TILE_EMPTY;
@@ -134,7 +134,7 @@ bool stage1_library_load(int level, int *tiles_out, Vector2 *spawn_out) {
                 continue;
             }
 
-            // 1. Check puzzle-piece registry for static/interactive tiles
+            // Static tiles come from the tile registry.
             const TileDef *def = library_tiles_get_def(ch);
             if (def != NULL && def->collision != TILE_EMPTY) {
                 for (int h = 0; h < def->height_tiles; h++) {
@@ -200,7 +200,7 @@ bool stage1_library_update(player_t *p, float dt) {
 }
 
 void stage1_library_render(const player_t *p) {
-    // 0. Draw the backdrop that belongs to this floor.
+    // Backdrop first, then only the tiles inside the view.
     Vector2 top_left     = GetScreenToWorld2D((Vector2){ 0.0f, 0.0f }, camera);
     Vector2 bottom_right = GetScreenToWorld2D((Vector2){ 1280.0f, 720.0f }, camera);
     Rectangle view = {
@@ -209,7 +209,7 @@ void stage1_library_render(const player_t *p) {
     };
     tile_draw_background(&current_map, view);
 
-    // 1. Only draw tiles currently visible inside the camera (with margin for wide shelves)
+    // Only draw visible tiles, with a margin for wide shelves.
 
     int start_col = (int)(top_left.x / TILE_SIZE) - 6;
     int end_col   = (int)(bottom_right.x / TILE_SIZE) + 2;
@@ -231,11 +231,11 @@ void stage1_library_render(const player_t *p) {
         }
     }
 
-    // 2. Draw Pillars, Dynamic Hazards & Fans
+    // Props and moving hazards.
     library_pillars_render();
     library_hazards_render();
 
-    // 3. Draw Player
+    // Lee goes last.
     player_lee_render(p);
 }
 

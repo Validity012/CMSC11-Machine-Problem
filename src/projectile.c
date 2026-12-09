@@ -48,9 +48,9 @@ void projectile_fire(projectile_t *shot, const player_t *player)
 }
 
 /*
- * Purpose: Report whether a toothpaste projectile slot is currently active.
+ * Purpose: Check whether a shot is still travelling.
  * Parameters: shot (by address, read only).
- * Returns: true if the shot still has remaining travel range, false otherwise.
+ * Returns: true while the shot has range left, false otherwise.
  */
 bool projectile_is_active(const projectile_t *shot)
 {

@@ -24,6 +24,7 @@
 #define INVULNERABLE_TIME 1.5f
 #define WIND_SPEED 210.0f
 #define WIND_ACCEL 3200.0f
+/* Keep a body resting on a tile edge from counting inside the next tile. */
 #define EDGE_EPSILON 0.01f
 
 /*
@@ -285,8 +286,7 @@ void player_read_input(player_input_t *in)
 }
 
 /*
- * Purpose: Advance Lee by one frame: climbing, jumping, gliding, stomping,
- *          shooting, gravity, and tile collision.
+ * Purpose: Advance Lee by one frame: movement, actions, gravity, and collision.
  * Parameters: p (by address, modified), in (by address, read only),
  *             tiles (by address, read only), cols, rows, dt (by value)
  * Returns: nothing
