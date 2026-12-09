@@ -331,9 +331,36 @@ static bool pause_pressed(void) {
     return IsKeyPressed(KEY_P) || IsKeyPressed(KEY_ESCAPE);
 }
 
+/* Pick the loop that matches the current screen. NULL means silence. */
+static const char *music_for_state(const game_t *game) {
+    switch (game->current_state) {
+        case STATE_MENU:
+            return "music/Menu Music.mp3";
+        case STATE_GAMEPLAY:
+        case STATE_PAUSED:
+        case STATE_LEVEL_CLEAR:
+            return game->goalie_placed ? "music/Boss Fight.mp3"
+                                       : "music/Mid Game Music.mp3";
+        case STATE_ENDING:
+            return "music/After Credits (When player finishes game).mp3";
+        case STATE_GAME_OVER:
+            return NULL;
+    }
+    return NULL;
+}
+
 /* Handle the menu or advance the player, enemies, and hazards one frame. */
 void game_update(game_t *game) {
     audio_update();
+    if (IsKeyPressed(KEY_M)) {
+        audio_toggle_mute();
+    }
+    const char *track = music_for_state(game);
+    if (track != NULL) {
+        audio_play_music(track);
+    } else {
+        audio_stop_music();
+    }
     switch (game->current_state) {
         case STATE_MENU: {
             MenuAction action = update_menu();
@@ -374,7 +401,12 @@ void game_update(game_t *game) {
             float old_y = player->y;
             player_input_t input;
             player_read_input(&input);
+            const bool jumped = input.jump_pressed &&
+                                (player->on_ground || player->climbing);
             player_update(player, &input, game->tiles, map_w, map_h, dt);
+            if (jumped) {
+                audio_play_sfx("music/Quick Jump.wav");
+            }
 
             bool shot_was_active[PROJECTILE_SLOTS];
             for (int i = 0; i < PROJECTILE_SLOTS; i++) {
@@ -395,7 +427,11 @@ void game_update(game_t *game) {
                                                         GOALIE_MAX_SHOTS, lee);
                 goalie_hit = shot_hit || goalie_touches_player(&game->goalie, lee);
             }
+            const int lives_before_bubbles = player->lives;
             bubbles_collect(game->bubble_centers, &game->bubble_count, player);
+            if (player->lives > lives_before_bubbles) {
+                audio_play_sfx("music/1up Sound.wav");
+            }
             if (game->towel_placed && !player->has_towel) {
                 player_try_pick_up_towel(player, game->towel_position.x,
                                          game->towel_position.y);
@@ -417,6 +453,8 @@ void game_update(game_t *game) {
             }
             if (out_of_lives) {
                 clear_saved_run();
+                audio_stop_music();
+                audio_play_sfx("music/Game over sound effect.wav");
                 game->current_state = STATE_GAME_OVER;
                 break;
             }
