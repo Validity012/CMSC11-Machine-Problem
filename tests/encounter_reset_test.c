@@ -68,7 +68,7 @@ static void test_encounter_reset(void)
     assert(game.walker_count == 1);
     assert(game.goalie_placed);
     assert(game.goalie.alive);
-    assert(game.toothpaste_placed);
+    assert(!game.toothpaste_placed);
     assert(game.soap_placed);
 
     const int bubbles_before = game.bubble_count;

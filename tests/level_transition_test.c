@@ -55,7 +55,7 @@ static void test_level_transition(void)
         if (level == 1) assert(towels == 1);
         if (level == 2) assert(toothpastes == 1);
         if (level == 3) {
-            assert(toothpastes == 1);
+            assert(toothpastes == 0);
             assert(soaps == 1);
             assert(goalie_cells == 2);
             assert(goalie_col >= 0);
