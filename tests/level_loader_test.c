@@ -28,13 +28,14 @@ static void test_valid_map(void)
 {
     level_map_t map;
 
-    assert(write_fixture("#######\n#S...E#\n#..I..#\n#######\n"));
+    assert(write_fixture("#######\n#S.s.E#\n#..I..#\n#######\n"));
     assert(level_map_load_file(&map, FIXTURE));
     assert(map.width == 7 && map.height == 4);
     assert(map.spawn_column == 1 && map.spawn_row == 1);
     assert(map.exit_column == 5 && map.exit_row == 1);
     assert(level_map_at(&map, 0, 0) == '#');
     assert(level_map_at(&map, 1, 1) == 'S');
+    assert(level_map_at(&map, 3, 1) == 's');
     assert(level_map_at(&map, 3, 2) == 'I');
     assert(level_map_at(&map, -1, 0) == '.');
     assert(level_map_at(&map, 7, 0) == '.');
@@ -97,7 +98,7 @@ static void test_bundled_level(void)
             checksum *= 16777619u;
         }
     }
-    assert((checksum & 0xffffffffu) == 4184557267u);
+    assert((checksum & 0xffffffffu) == 486606124u);
 
     assert(!level_map_load(&map, 0));
     assert(!level_map_load(&map, 4));

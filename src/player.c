@@ -257,9 +257,9 @@ void player_apply_wind(player_t *p, Vector2 wind, float dt)
 }
 
 /*
- * Purpose: Read the keyboard and mouse into one frame of input.
+ * Purpose: Read the keyboard into one frame of input.
  *          Left/Right or A/D move (Left Shift runs), Up/Down or W/S climb, Space jumps/glides,
- *          Q stomps, E grabs or lets go of a ladder, X or left click shoots.
+ *          Q stomps, E grabs or lets go of a ladder, X shoots.
  * Parameters: in (by address, modified)
  * Returns: nothing
  */
@@ -274,7 +274,7 @@ void player_read_input(player_input_t *in)
     in->jump_held = IsKeyDown(KEY_SPACE);
     in->stomp_pressed = IsKeyPressed(KEY_Q);
     in->climb_pressed = IsKeyPressed(KEY_E);
-    in->shoot_pressed = IsKeyPressed(KEY_X) || IsMouseButtonPressed(MOUSE_BUTTON_LEFT);
+    in->shoot_pressed = IsKeyPressed(KEY_X);
 }
 
 /*
@@ -386,6 +386,17 @@ void player_try_pick_up_towel(player_t *p, float x, float y)
     }
 }
 
+/* Touching the soap tile gives Lee the key to the bath. */
+void player_try_pick_up_soap(player_t *p, Vector2 tile)
+{
+    Rectangle lee = { p->x, p->y, PLAYER_WIDTH, PLAYER_HEIGHT };
+    Rectangle soap = { tile.x, tile.y, TILE_SIZE, TILE_SIZE };
+
+    if (CheckCollisionRecs(lee, soap)) {
+        p->has_soap = true;
+    }
+}
+
 /*
  * Purpose: Bounce Lee upward after he lands on an enemy (called by enemy.c).
  * Parameters: p (by address, modified)
@@ -432,17 +443,8 @@ static bool player_lose_life(player_t *p)
  */
 static void player_respawn(player_t *p, float x, float y)
 {
-    p->x = x;
-    p->y = y;
-    p->vx = 0.0f;
-    p->vy = 0.0f;
-    p->on_ground = false;
-    p->climbing = false;
-    p->running = false;
-    p->gliding = false;
-    p->stomping = false;
+    player_enter_level(p, x, y);
     p->hearts = PLAYER_MAX_HEARTS;
-    p->invulnerable_timer = 0.0f;
 }
 
 /* Apply a hit or fall, respawn if possible, and report when the run is over. */
