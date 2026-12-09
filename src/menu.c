@@ -1,18 +1,63 @@
 #include "raylib.h"
 #include "menu.h"
+#include "paths.h"
 #include "save.h"
+
+#include <stddef.h>
 
 enum {
     MENU_X = 56, MENU_Y = 40, MENU_WIDTH = 656, MENU_HEIGHT = 640,
-    ROW_X = 88, ROW_Y = 246, ROW_WIDTH = 592, ROW_HEIGHT = 42, ROW_STEP = 50
+    ROW_X = 88, ROW_Y = 246, ROW_WIDTH = 592, ROW_HEIGHT = 42, ROW_STEP = 50,
+    SCENE_X = 736, SCENE_WIDTH = 488, FLOOR_Y = 544
 };
 
 static const Color PAPER_COLOR = { 240, 231, 205, 255 };
 static const Color INK_COLOR = { 36, 22, 18, 255 };
 static const Color WOOD_COLOR = { 148, 99, 61, 255 };
 static const Color MAROON_COLOR = { 129, 45, 67, 255 };
-static const Color CERAMIC_COLOR = { 201, 222, 217, 255 };
-static const Color GOLD_COLOR = { 217, 164, 65, 255 };
+
+/* Keep the title textures separate from the ones used by the levels. */
+static struct {
+    const char *path;
+    Texture2D texture;
+} title_art[] = {
+    { "sprites/block/bg_stage1.png", { 0 } },
+    { "sprites/block/floor.png", { 0 } },
+    { "sprites/block/shelf.png", { 0 } },
+    { "sprites/character/lee.png", { 0 } },
+    { "sprites/character/goalie.png", { 0 } },
+    { "sprites/collectible/bubble.png", { 0 } },
+    { "sprites/collectible/Towel.png", { 0 } },
+    { "sprites/collectible/Toothpaste.png", { 0 } },
+    { "sprites/collectible/soap.png", { 0 } }
+};
+
+enum {
+    TITLE_WALL, TITLE_FLOOR, TITLE_SHELF, TITLE_LEE, TITLE_GOALIE,
+    TITLE_BUBBLE, TITLE_TOWEL, TITLE_TOOTHPASTE, TITLE_SOAP
+};
+
+/* Missing artwork is optional; the title and controls still draw. */
+void load_menu_art(void)
+{
+    for (size_t i = 0; i < sizeof title_art / sizeof title_art[0]; i++) {
+        const char *path = asset_path(title_art[i].path);
+        if (!FileExists(path)) continue;
+        title_art[i].texture = LoadTexture(path);
+        if (title_art[i].texture.id != 0) {
+            SetTextureFilter(title_art[i].texture, TEXTURE_FILTER_POINT);
+        }
+    }
+}
+
+/* Release only textures that were loaded successfully. */
+void unload_menu_art(void)
+{
+    for (size_t i = 0; i < sizeof title_art / sizeof title_art[0]; i++) {
+        if (title_art[i].texture.id != 0) UnloadTexture(title_art[i].texture);
+        title_art[i].texture = (Texture2D){ 0 };
+    }
+}
 
 typedef struct {
     MenuAction action;
@@ -34,11 +79,11 @@ static void add_option(MenuAction action, const char *label)
     option_count++;
 }
 
-/* Prefer resuming a save over replacing it with a new run. */
-void init_menu(bool has_save)
+/* Prefer resuming a valid save over replacing it with a new run. */
+void init_menu(bool has_valid_save)
 {
     option_count = 0;
-    if (has_save) add_option(MENU_CONTINUE, "Continue");
+    if (has_valid_save) add_option(MENU_CONTINUE, "Continue");
     add_option(MENU_PLAY, "Play");
     add_option(MENU_EXIT, "Exit");
     selected = 0;
@@ -69,51 +114,74 @@ MenuAction update_menu(void)
     return MENU_NONE;
 }
 
-/* Paint the library window, book spines, and Lee in the reading aisle. */
+/* Layer the real game sprites inside the right-hand title panel. */
 static void draw_library_scene(void)
 {
-    const Color book_colors[] = { MAROON_COLOR, GOLD_COLOR, CERAMIC_COLOR, PAPER_COLOR };
-    const Color wall = { 100, 66, 49, 255 };
-    const Color trim = { 57, 34, 28, 255 };
-    DrawRectangle(736, MENU_Y, 488, MENU_HEIGHT, wall);
-    DrawRectangle(760, 64, 248, 354, trim);
-    DrawRectangle(768, 72, 232, 338, PAPER_COLOR);
-    DrawRectangle(882, 72, 4, 338, WOOD_COLOR);
-    DrawRectangle(768, 183, 232, 4, WOOD_COLOR);
-    DrawRectangle(768, 295, 232, 4, WOOD_COLOR);
-    DrawRectangle(736, 544, 488, 136, WOOD_COLOR);
-    DrawRectangle(736, 544, 488, 6, trim);
+    const int bottom = MENU_Y + MENU_HEIGHT;
+    const Texture2D wall = title_art[TITLE_WALL].texture;
+    const Texture2D floor = title_art[TITLE_FLOOR].texture;
+    const Texture2D shelf = title_art[TITLE_SHELF].texture;
+    const Texture2D lee = title_art[TITLE_LEE].texture;
+    const Texture2D goalie = title_art[TITLE_GOALIE].texture;
+    const Texture2D bubble = title_art[TITLE_BUBBLE].texture;
+    const Texture2D towel = title_art[TITLE_TOWEL].texture;
+    const Texture2D toothpaste = title_art[TITLE_TOOTHPASTE].texture;
+    const Texture2D soap = title_art[TITLE_SOAP].texture;
 
-    DrawRectangle(945, 155, 257, 424, WOOD_COLOR);
-    DrawRectangle(957, 167, 233, 398, trim);
-    for (int row = 0; row < 4; row++) {
-        int bottom = 256 + row * 97;
-        for (int book = 0; book < 10; book++) {
-            int x = 967 + book * 21;
-            int height = 41 + ((book * 13 + row * 7) % 30);
-            DrawRectangle(x, bottom - height, 17, height, book_colors[(book + row) % 4]);
-            DrawRectangle(x + 3, bottom - 13, 11, 2, trim);
-        }
-        DrawRectangle(953, bottom, 241, 10, WOOD_COLOR);
+    /* Paper and wood stay visible if an art file is missing. */
+    BeginScissorMode(SCENE_X, MENU_Y, SCENE_WIDTH, MENU_HEIGHT);
+    DrawRectangle(SCENE_X, MENU_Y, SCENE_WIDTH, MENU_HEIGHT, PAPER_COLOR);
+
+    /* The 640x320 library wall is scaled twice to fill the 488x640 panel. */
+    if (wall.id != 0) {
+        int wall_x = SCENE_X + SCENE_WIDTH / 2 - wall.width;
+        DrawTextureEx(wall, (Vector2){ (float)wall_x, (float)MENU_Y }, 0, 2, WHITE);
     }
 
-    /* A small pixel silhouette of Lee in his hood, with a bubble trail. */
-    DrawRectangle(803, 529, 86, 8, trim);
-    DrawRectangle(821, 478, 23, 55, INK_COLOR);
-    DrawRectangle(849, 478, 20, 55, INK_COLOR);
-    DrawRectangle(811, 447, 63, 46, CERAMIC_COLOR);
-    DrawRectangle(857, 457, 28, 12, CERAMIC_COLOR);
-    DrawRectangle(879, 454, 11, 15, GOLD_COLOR);
-    DrawRectangle(822, 403, 44, 49, PAPER_COLOR);
-    DrawRectangle(841, 411, 27, 34, MAROON_COLOR);
-    DrawRectangle(848, 419, 23, 23, GOLD_COLOR);
-    DrawRectangle(861, 423, 4, 5, INK_COLOR);
-    DrawCircleLines(892, 398, 9, WOOD_COLOR);
-    DrawCircleLines(917, 368, 15, WOOD_COLOR);
+    /* The bottom strip uses the same floor tile Lee walks on in the game. */
+    DrawRectangle(SCENE_X, FLOOR_Y, SCENE_WIDTH, bottom - FLOOR_Y, WOOD_COLOR);
+    if (floor.id != 0) {
+        for (int y = FLOOR_Y; y < bottom; y += floor.height * 2) {
+            for (int x = SCENE_X; x < SCENE_X + SCENE_WIDTH; x += floor.width * 2) {
+                DrawTextureEx(floor, (Vector2){ (float)x, (float)y }, 0, 2, WHITE);
+            }
+        }
+    }
 
+    /* Shelf, Lee, and the Goalie are the real block and character sprites. */
+    if (shelf.id != 0) {
+        DrawTextureEx(shelf, (Vector2){ 946, (float)(FLOOR_Y - shelf.height * 2) }, 0, 2, WHITE);
+    }
+    if (lee.id != 0) {
+        DrawTextureEx(lee, (Vector2){ 802, (float)(FLOOR_Y - lee.height * 3) }, 0, 3, WHITE);
+    }
+    if (goalie.id != 0) {
+        DrawTextureEx(goalie, (Vector2){ 1110, (float)(FLOOR_Y - goalie.height * 2) }, 0, 2, WHITE);
+    }
+
+    /* The three bath items preview the order of the run. */
+    if (towel.id != 0) {
+        DrawTextureEx(towel, (Vector2){ 930, 292 }, 0, 1.5f, WHITE);
+    }
+    if (toothpaste.id != 0) {
+        DrawTextureEx(toothpaste, (Vector2){ 1000, 292 }, 0, 1.5f, WHITE);
+    }
+    if (soap.id != 0) {
+        DrawTextureEx(soap, (Vector2){ 1070, 292 }, 0, 1.5f, WHITE);
+    }
+
+    /* A few bubbles keep the title tied to the collectible theme. */
+    if (bubble.id != 0) {
+        DrawTexture(bubble, 780, 320, WHITE);
+        DrawTextureEx(bubble, (Vector2){ 900, 220 }, 0, 2, WHITE);
+        DrawTexture(bubble, 1160, 260, WHITE);
+    }
+    EndScissorMode();
+
+    /* Keep the route caption and frame over the sprite scene. */
     DrawRectangle(758, 616, 444, 42, INK_COLOR);
     DrawText("Library  /  Dorm corridor  /  Baths", 774, 628, 18, PAPER_COLOR);
-    DrawRectangleLinesEx((Rectangle){ 736, MENU_Y, 488, MENU_HEIGHT }, 2, INK_COLOR);
+    DrawRectangleLinesEx((Rectangle){ SCENE_X, MENU_Y, SCENE_WIDTH, MENU_HEIGHT }, 2, INK_COLOR);
 }
 
 /* Keep the move list beside the menu instead of adding another screen. */

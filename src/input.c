@@ -66,7 +66,7 @@ launcher_choice launcher_run(void)
     char input[LAUNCHER_INPUT_SIZE];
 
     for (;;) {
-        const bool has_save = save_exists();
+        const bool has_save = save_is_valid();
         const char *instructions = has_save ?
             "Enter 1 for a new game, 2 to continue, or 0 to quit." :
             "Enter 1 for a new game or 0 to quit.";

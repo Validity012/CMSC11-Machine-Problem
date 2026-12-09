@@ -105,7 +105,7 @@ static bool update_walkers(game_t *game, float old_x, float old_y, float dt) {
 /* Enter the menu and refresh its save availability and best time. */
 static void show_menu(game_t *game) {
     game->current_state = STATE_MENU;
-    init_menu(save_exists());
+    init_menu(save_is_valid());
 }
 
 /* Read the save before replacing the current run. */
@@ -130,6 +130,7 @@ static void begin_floor(game_t *game) {
     game->floor_entry_player = game->player;
     game->floor_elapsed = 0.0f;
     game->save_error_timer = 0.0f;
+    game->level_clear_error_timer = 0.0f;
     spawn_stage_objects(game, true);
     game->current_state = STATE_GAMEPLAY;
 }
@@ -174,14 +175,22 @@ static void restart_floor(game_t *game) {
     begin_floor(game);
 }
 
-/* Keep the final bath locked if its Goalie did not spawn. */
-static bool game_exit_ready(const game_t *game) {
-    switch (game->level) {
-        case 1: return game->player.has_towel;
-        case 2: return game->player.has_toothpaste;
-        case 3: return game->player.has_soap && game->goalie_placed && !game->goalie.alive;
-        default: return false;
-    }
+/* Collect the item and boss facts that the campaign rules need. */
+static campaign_progress_t game_progress(const game_t *game) {
+    campaign_progress_t progress = {
+        .has_towel = game->player.has_towel,
+        .has_toothpaste = game->player.has_toothpaste,
+        .has_soap = game->player.has_soap,
+        .goalie_placed = game->goalie_placed,
+        .goalie_alive = game->goalie_placed && game->goalie.alive,
+    };
+    return progress;
+}
+
+/* Ask the campaign rules whether this floor's door opens, advances, or wins. */
+static campaign_exit_t game_exit_result(const game_t *game) {
+    campaign_progress_t progress = game_progress(game);
+    return campaign_check_exit(game->level, &progress);
 }
 
 /* The ending state prevents the same win from recording another score. */
@@ -218,14 +227,18 @@ void game_init(game_t *game, bool continue_saved) {
     audio_init();
     game->exit_requested = false;
     game->save_error_timer = 0.0f;
+    game->level_clear_error_timer = 0.0f;
     game->bubble_texture = LoadTexture(asset_path("sprites/collectible/bubble.png"));
     stage1_library_init(game->tiles, &game->stage1_spawn);
 
     save_data_t saved;
-    if (continue_saved && read_saved_run(&saved) && start_run(game, &saved)) {
-        return;
-    }
-    if (!continue_saved) {
+    if (continue_saved) {
+        // A Continue that cannot load falls back to the menu, not a half-run.
+        if (read_saved_run(&saved) && start_run(game, &saved)) {
+            return;
+        }
+    } else {
+        // New Game replaces any old save only after the player asks for it.
         clear_saved_run();
     }
     show_menu(game);
@@ -330,11 +343,12 @@ void game_update(game_t *game) {
             }
 
             /* A respawn cannot clear a floor on the same frame. */
-            if (player->lives == prev_lives && game_exit_ready(game) &&
+            if (player->lives == prev_lives &&
                 stage1_library_player_at_exit(player)) {
-                if (game->level == GAME_LEVEL_COUNT) {
+                campaign_exit_t exit_result = game_exit_result(game);
+                if (exit_result == CAMPAIGN_EXIT_WIN) {
                     finish_run(game);
-                } else {
+                } else if (exit_result == CAMPAIGN_EXIT_NEXT_LEVEL) {
                     game->current_state = STATE_LEVEL_CLEAR;
                 }
             }
@@ -360,7 +374,14 @@ void game_update(game_t *game) {
             break;
 
         case STATE_LEVEL_CLEAR:
-            if (enter_pressed() && !game_load_level(game, game->level + 1)) {
+            if (game->level_clear_error_timer > 0.0f) {
+                game->level_clear_error_timer -= GetFrameTime();
+            }
+            if (IsKeyPressed(KEY_ESCAPE)) {
+                show_menu(game);
+            } else if (enter_pressed() && !game_load_level(game, game->level + 1)) {
+                // Stay on the clear screen and say why instead of skipping ahead.
+                game->level_clear_error_timer = 4.0f;
                 TraceLog(LOG_WARNING, "Could not open Floor %d.", game->level + 1);
             }
             break;
@@ -406,6 +427,25 @@ static void draw_walkers_and_pickups(const game_t *game) {
     }
 }
 
+/* Show the campaign rule that is keeping the current door shut. */
+static void draw_exit_hint(const game_t *game) {
+    // Only an exit that Lee is standing on can show a lock message.
+    if (!stage1_library_player_at_exit(&game->player)) {
+        return;
+    }
+
+    campaign_progress_t progress = game_progress(game);
+    if (campaign_check_exit(game->level, &progress) != CAMPAIGN_EXIT_BLOCKED) {
+        return;
+    }
+
+    const char *hint = campaign_exit_hint(game->level, &progress);
+    int width = MeasureText(hint, 20);
+    int x = (1280 - width) / 2;
+    DrawRectangle(x - 12, 646, width + 24, 34, (Color){ 36, 22, 18, 235 });
+    DrawText(hint, x, 653, 20, (Color){ 240, 231, 205, 255 });
+}
+
 /* Draw the current screen; pause leaves the frozen world visible. */
 void game_draw(const game_t *game) {
     BeginDrawing();
@@ -435,6 +475,9 @@ void game_draw(const game_t *game) {
             ui_draw_hud(&game->player, game->level, game->elapsed,
                         game->goalie_placed && game->goalie.alive,
                         game->goalie_placed ? game->goalie.hp : 0, GOALIE_MAX_HP);
+            if (game->current_state == STATE_GAMEPLAY) {
+                draw_exit_hint(game);
+            }
             if (game->current_state == STATE_PAUSED) {
                 ui_draw_pause();
                 if (game->save_error_timer > 0.0f) {
@@ -447,6 +490,15 @@ void game_draw(const game_t *game) {
             ui_draw_level_clear(game->level, game->floor_elapsed,
                                 game->player.bubbles - game->floor_entry_player.bubbles,
                                 game->player.lives);
+            if (game->level_clear_error_timer > 0.0f) {
+                // Keep the failed transition visible until the timer runs out.
+                const char *warning = TextFormat(
+                    "Could not open Floor %d. Enter retries, Esc returns to the menu.",
+                    game->level + 1);
+                DrawRectangle(0, 646, 1280, 34, (Color){ 129, 45, 67, 240 });
+                DrawText(warning, (1280 - MeasureText(warning, 18)) / 2, 653,
+                         18, RAYWHITE);
+            }
             break;
 
         case STATE_GAME_OVER:

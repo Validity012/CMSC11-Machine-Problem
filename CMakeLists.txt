@@ -32,6 +32,7 @@ set(PROJECT_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/include)
 set(PROJECT_SOURCES
     src/audio.c
     src/bubble.c
+    src/campaign.c
     src/enemy.c
     src/game.c
     src/goalie.c
@@ -125,7 +126,7 @@ if(BUILD_TESTING)
     add_executable(level_transition_test tests/level_transition_test.c
         src/stage1_library.c src/library_tiles.c src/library_hazards.c
         src/library_pillars.c src/player_lee.c src/level_loader.c
-        src/paths.c src/player.c)
+        src/paths.c src/player.c src/goalie.c src/campaign.c)
     target_include_directories(level_transition_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(level_transition_test PRIVATE raylib)
     target_compile_definitions(level_transition_test PRIVATE
@@ -139,6 +140,10 @@ if(BUILD_TESTING)
     target_include_directories(save_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(save_test PRIVATE raylib)
     add_test(NAME save COMMAND save_test)
+
+    add_executable(campaign_test tests/campaign_test.c src/campaign.c)
+    target_include_directories(campaign_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    add_test(NAME campaign COMMAND campaign_test)
 endif()
 
 install(TARGETS CMSC11-Machine-Problem RUNTIME DESTINATION .)
