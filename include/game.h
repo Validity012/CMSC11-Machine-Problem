@@ -54,7 +54,14 @@ typedef struct {
     bool goalie_placed;
 } game_t;
 
-void game_init(game_t *game, bool continue_saved);
+/* How the windowed game starts after the console launcher. */
+typedef enum {
+    GAME_START_NEW,
+    GAME_START_CONTINUE,
+    GAME_START_TITLE
+} game_start_mode_t;
+
+void game_init(game_t *game, game_start_mode_t mode);
 void game_spawn_encounters(game_t *game, bool spawn_collectibles);
 void game_update(game_t *game);
 void game_draw(const game_t *game);

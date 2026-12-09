@@ -120,7 +120,7 @@ Gameplay is keyboard-only; menus also accept the mouse.
 3. Build: `cmake --build build --config Debug`
 4. Run the executable. With the Visual Studio generator it is `build/Debug/CMSC11-Machine-Problem.exe`; with a single-config generator (Ninja, Makefiles) it is `build/CMSC11-Machine-Problem.exe`.
 
-On launch, the console prompts for **New Game**, **Continue** (if a save exists), or **Quit**. New Game opens the window menu; Continue resumes the saved run.
+On launch, the console prompts for **New Game**, **Continue** (if a save exists), or **Quit**. New Game opens the window menu; Continue resumes the saved run. If the program is launched without console input (for example from a GUI shortcut), it skips the prompt and opens the window menu, keeping any save.
 
 ### Install from the installer
 

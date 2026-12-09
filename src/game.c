@@ -293,7 +293,7 @@ static bool save_run(const game_t *game) {
 }
 
 /* Load Stage 1 and either resume the launcher save or open the menu. */
-void game_init(game_t *game, bool continue_saved) {
+void game_init(game_t *game, game_start_mode_t mode) {
     audio_init();
     game->exit_requested = false;
     game->goalie = (goalie_t){ 0 }; /* No window textures are loaded yet. */
@@ -308,15 +308,16 @@ void game_init(game_t *game, bool continue_saved) {
     stage1_library_init(game->tiles, &game->stage1_spawn);
 
     save_data_t saved;
-    if (continue_saved) {
+    if (mode == GAME_START_CONTINUE) {
         // A Continue that cannot load falls back to the menu, not a half-run.
         if (read_saved_run(&saved) && start_run(game, &saved)) {
             return;
         }
-    } else {
+    } else if (mode == GAME_START_NEW) {
         // New Game replaces any old save only after the player asks for it.
         clear_saved_run();
     }
+    // GAME_START_TITLE keeps the save so the menu can still offer Continue.
     show_menu(game);
 }
 

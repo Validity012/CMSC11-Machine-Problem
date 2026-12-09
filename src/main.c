@@ -26,7 +26,14 @@ int main(void)
     /* Title textures live as long as the window, not just one menu visit. */
     load_menu_art();
     game_t game;
-    game_init(&game, choice == LAUNCHER_CONTINUE);
+    game_start_mode_t start_mode = GAME_START_NEW;
+    if (choice == LAUNCHER_CONTINUE) {
+        start_mode = GAME_START_CONTINUE;
+    } else if (choice == LAUNCHER_TITLE) {
+        // The launcher had no console input; keep the save for the menu.
+        start_mode = GAME_START_TITLE;
+    }
+    game_init(&game, start_mode);
 
     while (!WindowShouldClose() && !game_should_exit(&game)) {
         game_update(&game);

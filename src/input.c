@@ -81,8 +81,10 @@ launcher_choice launcher_run(void)
 
         const int read = scanf("%19s", input);
         if (read == EOF) {
-            printf("\nNo input available. Closing.\n");
-            return LAUNCHER_QUIT;
+            /* Launched without a console, so there is no choice to read.
+             * Open the windowed title screen instead of exiting silently. */
+            printf("\nNo console input. Opening the title screen.\n");
+            return LAUNCHER_TITLE;
         }
 
         if (read != 1) {
