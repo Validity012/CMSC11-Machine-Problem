@@ -66,7 +66,7 @@ launcher_choice launcher_run(void)
     char input[LAUNCHER_INPUT_SIZE];
 
     for (;;) {
-        const bool has_save = save_exists();
+        const bool has_save = save_is_valid();
         const char *instructions = has_save ?
             "Enter 1 for a new game, 2 to continue, or 0 to quit." :
             "Enter 1 for a new game or 0 to quit.";
@@ -81,8 +81,10 @@ launcher_choice launcher_run(void)
 
         const int read = scanf("%19s", input);
         if (read == EOF) {
-            printf("\nNo input available. Closing.\n");
-            return LAUNCHER_QUIT;
+            /* Launched without a console, so there is no choice to read.
+             * Open the windowed title screen instead of exiting silently. */
+            printf("\nNo console input. Opening the title screen.\n");
+            return LAUNCHER_TITLE;
         }
 
         if (read != 1) {

@@ -11,3 +11,7 @@ out/
 .vscode/
 .vs/
 .idea/
+
+# Packaging output
+release/
+dist/

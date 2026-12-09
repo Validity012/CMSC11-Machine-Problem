@@ -1,4 +1,5 @@
 #include "save.h"
+#include "campaign.h"
 #include "raylib.h"
 
 #include <ctype.h>
@@ -188,7 +189,7 @@ bool save_read_file(const char *path, save_data_t *data)
     }
     const unsigned int all_fields = (1u << FIELD_COUNT) - 1u;
     const bool valid = result == LINE_END && !ferror(file) && seen == all_fields &&
-                       saved.lives > 0;
+                       saved.lives > 0 && saved.level <= CAMPAIGN_LEVEL_COUNT;
     if (fclose(file) != 0 || !valid) {
         return false;
     }
@@ -352,25 +353,32 @@ static bool data_file_path(char path[PATH_SIZE], const char *name)
     return length >= 0 && length < PATH_SIZE;
 }
 
-/* Check if the user's save file exists. */
+/* Check whether the default save file exists. */
 bool save_exists(void)
 {
     char path[PATH_SIZE];
     return data_file_path(path, SAVE_NAME) && FileExists(path);
 }
 
-/* Write the user's save file. */
+/* Write the default save file. */
 bool save_write(const save_data_t *data)
 {
     char path[PATH_SIZE];
     return data_file_path(path, SAVE_NAME) && save_write_file(path, data);
 }
 
-/* Read the user's save file. */
+/* Read the default save file. */
 bool save_read(save_data_t *data)
 {
     char path[PATH_SIZE];
     return data_file_path(path, SAVE_NAME) && save_read_file(path, data);
+}
+
+/* Check that the save can really be read before offering Continue. */
+bool save_is_valid(void)
+{
+    save_data_t saved;
+    return save_read(&saved);
 }
 
 /* Remove the save file; a save that was already absent is also cleared. */
@@ -380,14 +388,14 @@ bool save_clear(void)
     return data_file_path(path, SAVE_NAME) && (remove(path) == 0 || errno == ENOENT);
 }
 
-/* Load the best runs from the user's score file. */
+/* Load the best runs from the default score file. */
 int scores_load(score_entry_t *entries, int max_entries)
 {
     char path[PATH_SIZE];
     return data_file_path(path, SCORES_NAME) ? scores_load_file(path, entries, max_entries) : 0;
 }
 
-/* Add a run to the user's score file. */
+/* Add a run to the default score file. */
 bool scores_add(float time, int bubbles)
 {
     char path[PATH_SIZE];

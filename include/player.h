@@ -61,8 +61,10 @@ void player_read_input(player_input_t *in);
 void player_update(player_t *p, const player_input_t *in, const int *tiles,
                    int cols, int rows, float dt);
 void player_try_pick_up_towel(player_t *p, float x, float y);
+void player_try_pick_up_soap(player_t *p, Vector2 tile);
 void player_stomp_bounce(player_t *p);
 bool player_fell(const player_t *p, const int *tiles, int cols, int rows);
+bool player_can_grab_ladder(const player_t *p, const int *tiles, int cols, int rows);
 bool player_update_health(player_t *p, bool hit, bool fell,
                           float spawn_x, float spawn_y);
 void player_add_bubbles(player_t *p, int count);

@@ -113,6 +113,19 @@ static void test_zero_lives_rejected(void)
     assert(remove(SAVE_TEST_PATH) == 0);
 }
 
+/* A level beyond the campaign cannot be resumed, even if the file parses. */
+static void test_future_level_rejected(void)
+{
+    const save_data_t original = { 2, 2, 2, 10, 4.0f, true, false, false };
+    save_data_t loaded = original;
+    write_fixture(SAVE_TEST_PATH,
+                  "level=4\nhearts=2\nlives=2\nbubbles=10\n"
+                  "elapsed=4\ntowel=1\ntoothpaste=0\nsoap=0\n");
+    assert(!save_read_file(SAVE_TEST_PATH, &loaded));
+    assert_save_matches(&loaded, &original);
+    assert(remove(SAVE_TEST_PATH) == 0);
+}
+
 /* Faster runs come first; bubble counts break ties. */
 static void test_score_order(void)
 {
@@ -189,10 +202,12 @@ static void test_user_data_path(void)
 
     assert(save_write(&saved));
     assert(save_exists());
+    assert(save_is_valid());
     assert(save_read(&loaded));
     assert_save_matches(&loaded, &saved);
     assert(save_clear());
     assert(!save_exists());
+    assert(!save_is_valid());
 
 #ifdef _WIN32
     assert(_rmdir("save_test_localappdata\\Lee Go") == 0);
@@ -211,6 +226,7 @@ int main(void)
     test_corrupt_save();
     test_clamped_save();
     test_zero_lives_rejected();
+    test_future_level_rejected();
     test_score_order();
     test_score_trimming();
     test_malformed_scores();

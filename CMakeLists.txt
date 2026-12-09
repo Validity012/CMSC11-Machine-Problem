@@ -32,6 +32,7 @@ set(PROJECT_INCLUDE_DIR ${CMAKE_CURRENT_SOURCE_DIR}/include)
 set(PROJECT_SOURCES
     src/audio.c
     src/bubble.c
+    src/campaign.c
     src/enemy.c
     src/game.c
     src/goalie.c
@@ -49,6 +50,7 @@ set(PROJECT_SOURCES
     src/projectile.c
     src/save.c
     src/stage1_library.c
+    src/ui.c
 )
 
 add_executable(CMSC11-Machine-Problem ${PROJECT_SOURCES})
@@ -94,7 +96,7 @@ if(BUILD_TESTING)
     target_link_libraries(goalie_test PRIVATE raylib)
     add_test(NAME goalie COMMAND goalie_test)
 
-    add_executable(library_pillars_test tests/library_pillars_test.c src/library_pillars.c)
+    add_executable(library_pillars_test tests/library_pillars_test.c src/library_pillars.c src/paths.c)
     target_include_directories(library_pillars_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(library_pillars_test PRIVATE raylib)
     target_compile_definitions(library_pillars_test PRIVATE
@@ -112,7 +114,7 @@ if(BUILD_TESTING)
     )
     add_test(NAME level_loader COMMAND level_loader_test)
 
-    add_executable(library_wind_test tests/library_wind_test.c src/library_hazards.c src/player.c)
+    add_executable(library_wind_test tests/library_wind_test.c src/library_hazards.c src/player.c src/paths.c)
     target_include_directories(library_wind_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(library_wind_test PRIVATE raylib)
     target_compile_definitions(library_wind_test PRIVATE
@@ -124,7 +126,7 @@ if(BUILD_TESTING)
     add_executable(level_transition_test tests/level_transition_test.c
         src/stage1_library.c src/library_tiles.c src/library_hazards.c
         src/library_pillars.c src/player_lee.c src/level_loader.c
-        src/paths.c src/player.c)
+        src/paths.c src/player.c src/goalie.c src/campaign.c)
     target_include_directories(level_transition_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(level_transition_test PRIVATE raylib)
     target_compile_definitions(level_transition_test PRIVATE
@@ -138,6 +140,28 @@ if(BUILD_TESTING)
     target_include_directories(save_test PRIVATE ${PROJECT_INCLUDE_DIR})
     target_link_libraries(save_test PRIVATE raylib)
     add_test(NAME save COMMAND save_test)
+
+    add_executable(campaign_test tests/campaign_test.c src/campaign.c)
+    target_include_directories(campaign_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    add_test(NAME campaign COMMAND campaign_test)
+
+    set(GAME_TEST_SOURCES ${PROJECT_SOURCES})
+    list(REMOVE_ITEM GAME_TEST_SOURCES src/main.c)
+    add_executable(encounter_reset_test tests/encounter_reset_test.c ${GAME_TEST_SOURCES})
+    target_include_directories(encounter_reset_test PRIVATE ${PROJECT_INCLUDE_DIR})
+    target_link_libraries(encounter_reset_test PRIVATE raylib)
+    target_compile_definitions(encounter_reset_test PRIVATE
+        PLATFORM_DESKTOP
+        ASSETS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/Assets/"
+        LEVELS_PATH="${CMAKE_CURRENT_SOURCE_DIR}/levels/"
+    )
+    add_test(NAME encounter_reset COMMAND encounter_reset_test)
+endif()
+
+# Bundle the MSVC runtime next to the exe so the installer works on a clean PC.
+if(MSVC)
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)
+    include(InstallRequiredSystemLibraries)
 endif()
 
 install(TARGETS CMSC11-Machine-Problem RUNTIME DESTINATION .)

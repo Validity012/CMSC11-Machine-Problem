@@ -36,6 +36,7 @@ static bool level_symbol_known(char tile)
     case 'o':
     case 'U':
     case 'p':
+    case 's':
     case 'M':
         return true;
     default:
