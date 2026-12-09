@@ -226,6 +226,7 @@ static bool save_run(const game_t *game) {
 void game_init(game_t *game, bool continue_saved) {
     audio_init();
     game->exit_requested = false;
+    game->goalie = (goalie_t){ 0 }; /* No window textures are loaded yet. */
     game->save_error_timer = 0.0f;
     game->level_clear_error_timer = 0.0f;
     game->bubble_texture = LoadTexture(asset_path("sprites/collectible/bubble.png"));
@@ -307,6 +308,8 @@ void game_update(game_t *game) {
             bool walker_hit = update_walkers(game, old_x, old_y, dt);
             bool goalie_hit = false;
             if (game->goalie_placed) {
+                // The boss only starts attacking after it knows where Lee is.
+                goalie_set_target_x(&game->goalie, player->x + PLAYER_WIDTH * 0.5f);
                 goalie_take_player_shots(&game->goalie, game->shots, PROJECTILE_SLOTS,
                                          shot_was_active);
                 goalie_update(&game->goalie, game->goalie_shots, GOALIE_MAX_SHOTS,
@@ -476,6 +479,9 @@ void game_draw(const game_t *game) {
                         game->goalie_placed && game->goalie.alive,
                         game->goalie_placed ? game->goalie.hp : 0, GOALIE_MAX_HP);
             if (game->current_state == STATE_GAMEPLAY) {
+                if (game->goalie_placed && game->goalie.alive) {
+                    ui_draw_telegraph(goalie_get_telegraph(&game->goalie));
+                }
                 draw_exit_hint(game);
             }
             if (game->current_state == STATE_PAUSED) {
@@ -525,6 +531,7 @@ void game_cleanup(game_t *game) {
         save_run(game);
     }
     UnloadTexture(game->bubble_texture);
+    goalie_unload_sprites(&game->goalie);
     stage1_library_cleanup();
     audio_cleanup();
 }

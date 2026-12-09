@@ -11,6 +11,9 @@
 void ui_draw_hud(const player_t *player, int level, float elapsed,
                  bool goalie_active, int goalie_hp, int goalie_max_hp);
 
+/* Show the Professor's current tell above the exit hint. */
+void ui_draw_telegraph(const char *text);
+
 /* Full-screen overlays. */
 void ui_draw_pause(void);
 void ui_draw_level_clear(int level, float level_time, int bubbles, int lives);
