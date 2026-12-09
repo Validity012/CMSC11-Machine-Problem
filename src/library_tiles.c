@@ -47,7 +47,8 @@ static void draw_library_background(const level_map_t *map) {
 
     float room_h  = (float)((chunk_rows - 4) * TILE_SIZE);
     float tile_h  = room_h / (float)vertical_repeats;
-    float tile_w  = tile_h;
+    /* Keep the backdrop's 2:1 bay aspect; squaring it crams ten narrow bays in. */
+    float tile_w  = tile_h * ((float)tex_bg.width / (float)tex_bg.height);
 
     float world_w = (float)(map->width * TILE_SIZE);
     float world_h = (float)(map->height * TILE_SIZE);
