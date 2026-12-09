@@ -29,6 +29,7 @@ void tile_draw_background(const level_map_t *map, Rectangle view);
 
 // Individual Puzzle-Piece Draw Helpers
 void tile_draw_floor_auto(int col, int row, const level_map_t *map);
+void tile_draw_pit_shaft(int col, int row, const level_map_t *map);
 void tile_draw_hazard_pit(int col, int row, const level_map_t *map);
 void tile_draw_pillar(int col, int row, const level_map_t *map);
 void tile_draw_hanging_shelf(int col, int row, const level_map_t *map);
