@@ -86,8 +86,11 @@ Gameplay is keyboard-only; menus also accept the mouse.
 | Glide (after the towel) | Hold Space while falling |
 | Shoot (after the toothpaste) | X |
 | Pause / resume | P or Esc |
+| Mute / unmute | M |
 | Save and return to the menu | Q while paused |
 | Menu navigation | Up / Down arrows and Enter, or left click |
+
+The game runs silently if audio is unavailable: a missing audio device or a missing `Assets/music` folder does not stop play.
 
 ---
 
@@ -162,7 +165,7 @@ CMSC11-Machine-Problem/
 ├── include/             matching .h files
 ├── Assets/
 │   ├── sprites/         pixel art
-│   └── music/           sprite archive; no playable audio
+│   └── music/           loops, effects, and ATTRIBUTION.md
 ├── levels/              level1.txt, level2.txt, level3.txt
 └── installer/           Inno Setup script
 ```
@@ -261,10 +264,10 @@ This checkout includes maps and state flow for all three floors, the Goalie figh
 - [ ] Interactive end-to-end playtest
 - [x] Final installer built from the staged Release package
 - [ ] Installed and launched from a physically clean PC
-- [ ] Music and sound effects
+- [x] Music and sound effects
 - [ ] Final report, screenshots, and defense rehearsal
 
-Current limitations: the integrated three-floor route has not been playtested end to end; the installer payload has been smoke-tested outside the source tree but not run on a physically clean PC; audio and the final report/screenshots remain unfinished. Pickups and the Goalie use the shipped sprites; the walker is built from rectangles as a book-shaped enemy.
+Current limitations: the integrated three-floor route has not been playtested end to end; the installer payload has been smoke-tested outside the source tree but not run on a physically clean PC; the final report and screenshots remain unfinished. Music and effects play, but their public-distribution terms still need sign-off. Pickups and the Goalie use the shipped sprites; the walker is built from rectangles as a book-shaped enemy.
 
 ---
 
@@ -286,7 +289,7 @@ Laboratory instructor: Mr. Ronnie M.  Ramirez II
 ## Credits
 
 - Built with [raylib](https://www.raylib.com/), which is licensed under the zlib license.
-- All pixel art, music, sound effects, and graphics are created by the project team.
+- Pixel art and code are by the project team. Music and sound-effect sources are listed in `Assets/music/ATTRIBUTION.md`.
 
 ---
 
