@@ -1,4 +1,5 @@
 #include "save.h"
+#include "campaign.h"
 #include "raylib.h"
 
 #include <ctype.h>
@@ -188,7 +189,7 @@ bool save_read_file(const char *path, save_data_t *data)
     }
     const unsigned int all_fields = (1u << FIELD_COUNT) - 1u;
     const bool valid = result == LINE_END && !ferror(file) && seen == all_fields &&
-                       saved.lives > 0;
+                       saved.lives > 0 && saved.level <= CAMPAIGN_LEVEL_COUNT;
     if (fclose(file) != 0 || !valid) {
         return false;
     }
@@ -371,6 +372,13 @@ bool save_read(save_data_t *data)
 {
     char path[PATH_SIZE];
     return data_file_path(path, SAVE_NAME) && save_read_file(path, data);
+}
+
+/* Check that the save can really be read before offering Continue. */
+bool save_is_valid(void)
+{
+    save_data_t saved;
+    return save_read(&saved);
 }
 
 /* Remove the save file; a save that was already absent is also cleared. */

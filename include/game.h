@@ -1,6 +1,7 @@
 #ifndef GAME_H
 #define GAME_H
 
+#include "campaign.h"
 #include "enemy.h"
 #include "goalie.h"
 #include "projectile.h"
@@ -16,7 +17,7 @@ typedef enum {
 } GameState;
 
 #define STAGE1_MAX_WALKERS 32
-#define GAME_LEVEL_COUNT 3
+#define GAME_LEVEL_COUNT CAMPAIGN_LEVEL_COUNT
 /* A shot lasts 0.8 seconds, with a 0.4 second gap between shots. */
 #define PROJECTILE_SLOTS 3
 
@@ -31,6 +32,7 @@ typedef struct {
     float elapsed;
     float floor_elapsed;
     float save_error_timer;
+    float level_clear_error_timer;
     walker_t walkers[STAGE1_MAX_WALKERS];
     int walker_count;
     Vector2 bubble_centers[LEVEL_MAX_ROWS * LEVEL_MAX_COLUMNS];

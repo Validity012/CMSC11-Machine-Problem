@@ -204,9 +204,8 @@ void ui_draw_ending(int bubbles, float elapsed)
     draw_bath_scene();
     DrawText("Finally, a bath.", 96, 62, 60, INK_COLOR);
     draw_box(96, 426, 1088, 102, PAPER_COLOR, WOOD_COLOR);
-    DrawText("Goalie: But that's my bath :<", 120, 446, 23, INK_COLOR);
-    DrawText("Lee: Maybe the real bath was the friends we made along the way.",
-             120, 485, 23, INK_COLOR);
+    DrawText("Lee: Maybe the real bath was the projects crammed along the way.",
+             120, 466, 23, INK_COLOR);
 
     DrawText(TextFormat("Bubbles: %d     Run time: %.1f s", bubbles, elapsed),
              96, 555, 22, GOLD_COLOR);
