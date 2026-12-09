@@ -257,25 +257,66 @@ void tile_draw_floor_auto(int col, int row, const level_map_t *map) {
     }
 }
 
+/* Shade the open tiles above a pit so the drop reads before the lava shows. */
+void tile_draw_pit_shaft(int col, int row, const level_map_t *map) {
+    // Count how many open tiles sit between this tile and the pit below it.
+    int depth = 0;
+    while (depth < 8 && level_map_at(map, col, row + depth) == '.') {
+        depth++;
+    }
+    if (depth >= 8 || level_map_at(map, col, row + depth) != '^') {
+        return;
+    }
+
+    // The shade deepens toward the lava, so the gap stops looking like sky.
+    unsigned char alpha = (unsigned char)(50 + (8 - depth) * 15);
+    Rectangle dst = {
+        (float)(col * TILE_SIZE), (float)(row * TILE_SIZE),
+        (float)TILE_SIZE, (float)TILE_SIZE
+    };
+    DrawRectangleRec(dst, (Color){ 22, 12, 10, alpha });
+}
+
 void tile_draw_hazard_pit(int col, int row, const level_map_t *map) {
     (void)map;
     Rectangle dst = { (float)(col * TILE_SIZE), (float)(row * TILE_SIZE), (float)TILE_SIZE, (float)TILE_SIZE };
 
-    // A dark void reads as a hole; the red lip keeps the danger obvious.
-    DrawRectangleRec(dst, (Color){ 30, 18, 16, 255 });
-    DrawRectangleRec(
-        (Rectangle){ dst.x, dst.y, dst.width, 6.0f }, (Color){ 150, 48, 38, 255 }
-    );
-    DrawRectangleLinesEx(dst, 2.0f, MAROON);
+    // The cavity stays dark so the tile still reads as a deep opening.
+    DrawRectangleRec(dst, (Color){ 20, 12, 10, 255 });
 
-    // Small downward teeth stop the opening reading as flat paint.
-    for (int i = 0; i < 4; i++) {
-        float x = dst.x + 4.0f + (float)i * 7.0f;
+    // A bright molten pool fills most of the tile instead of blending into the
+    // brown shelf art and the cream library background.
+    Rectangle lava = {
+        dst.x + 2.0f, dst.y + 4.0f, dst.width - 4.0f, dst.height - 9.0f
+    };
+    DrawRectangleGradientV(
+        (int)lava.x, (int)lava.y, (int)lava.width, (int)lava.height,
+        (Color){ 255, 205, 70, 255 }, (Color){ 186, 44, 14, 255 }
+    );
+
+    // A hot crest and two bubbles make the surface read as molten lava.
+    DrawRectangleRec(
+        (Rectangle){ lava.x, lava.y, lava.width, 3.0f },
+        (Color){ 255, 244, 170, 255 }
+    );
+    DrawCircleV(
+        (Vector2){ dst.x + 9.0f, dst.y + 17.0f }, 2.6f,
+        (Color){ 255, 236, 150, 255 }
+    );
+    DrawCircleV(
+        (Vector2){ dst.x + 22.0f, dst.y + 20.0f }, 2.0f,
+        (Color){ 255, 224, 110, 255 }
+    );
+
+    // A black rim and three rock teeth lift the hazard off the tile behind it.
+    DrawRectangleLinesEx(dst, 2.0f, (Color){ 16, 8, 6, 255 });
+    for (int i = 0; i < 3; i++) {
+        float x = dst.x + 5.0f + (float)i * 9.0f;
         DrawTriangle(
-            (Vector2){ x, dst.y + 6.0f },
-            (Vector2){ x + 6.0f, dst.y + 6.0f },
-            (Vector2){ x + 3.0f, dst.y + 13.0f },
-            (Color){ 150, 48, 38, 255 }
+            (Vector2){ x, dst.y + 2.0f },
+            (Vector2){ x + 7.0f, dst.y + 2.0f },
+            (Vector2){ x + 3.5f, dst.y + 10.0f },
+            (Color){ 30, 18, 14, 255 }
         );
     }
 }
@@ -383,6 +424,7 @@ void tile_draw_exit_door(int col, int row, const level_map_t *map) {
 }
 
 static const TileDef TILE_REGISTRY[] = {
+    { '.', TILE_EMPTY,  1, tile_draw_pit_shaft }, // Open air; shades pits below
     { '#', TILE_SOLID,  1, tile_draw_floor_auto },
     { 'T', TILE_SOLID,  1, NULL }, // Invisible solid base under large shelf 'B'
     { 'B', TILE_SOLID,  1, tile_draw_large_shelf },
