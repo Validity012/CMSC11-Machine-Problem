@@ -21,8 +21,11 @@ void library_tiles_init(void);
 void library_tiles_update(float dt);
 void library_tiles_cleanup(void);
 
+/* Select the floor palette before drawing a loaded map. */
+void library_tiles_set_level(int level);
+
 const TileDef *library_tiles_get_def(char symbol);
-void tile_draw_background(const level_map_t *map);
+void tile_draw_background(const level_map_t *map, Rectangle view);
 
 // Individual Puzzle-Piece Draw Helpers
 void tile_draw_floor_auto(int col, int row, const level_map_t *map);

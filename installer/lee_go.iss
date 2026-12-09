@@ -12,6 +12,7 @@ UninstallDisplayIcon={app}\CMSC11-Machine-Problem.exe
 
 [Files]
 Source: "..\release\CMSC11-Machine-Problem.exe"; DestDir: "{app}"
+Source: "..\release\*.dll"; DestDir: "{app}"
 Source: "..\release\Assets\*"; DestDir: "{app}\Assets"; Flags: recursesubdirs createallsubdirs
 Source: "..\release\levels\*"; DestDir: "{app}\levels"; Flags: recursesubdirs createallsubdirs
 

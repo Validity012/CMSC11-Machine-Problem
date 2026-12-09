@@ -56,6 +56,7 @@ bool stage1_library_load(int level, int *tiles_out, Vector2 *spawn_out) {
     library_pillars_clear();
     current_map = next_map;
     current_level = level;
+    library_tiles_set_level(level);
     level_collision_grid = tiles_out;
 
     // Setup camera FIRST so zoom is never 0.0f
@@ -181,12 +182,16 @@ bool stage1_library_update(player_t *p, float dt) {
 }
 
 void stage1_library_render(const player_t *p) {
-    // 0. Draw Repeating Library Wall Background
-    tile_draw_background(&current_map);
-
-    // 1. Only draw tiles currently visible inside the camera (with margin for wide shelves)
+    // 0. Draw the backdrop that belongs to this floor.
     Vector2 top_left     = GetScreenToWorld2D((Vector2){ 0.0f, 0.0f }, camera);
     Vector2 bottom_right = GetScreenToWorld2D((Vector2){ 1280.0f, 720.0f }, camera);
+    Rectangle view = {
+        top_left.x, top_left.y,
+        bottom_right.x - top_left.x, bottom_right.y - top_left.y
+    };
+    tile_draw_background(&current_map, view);
+
+    // 1. Only draw tiles currently visible inside the camera (with margin for wide shelves)
 
     int start_col = (int)(top_left.x / TILE_SIZE) - 6;
     int end_col   = (int)(bottom_right.x / TILE_SIZE) + 2;

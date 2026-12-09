@@ -127,8 +127,10 @@ On launch, the console prompts for **New Game**, **Continue** (if a save exists)
 To make the Windows installer, run these steps from the repository root:
 
 1. Build Release with `cmake --build build --config Release`. For a single-config generator, configure `build` with `-DCMAKE_BUILD_TYPE=Release` first.
-2. Stage the game files with `cmake --install build --config Release --prefix release`.
+2. Stage the game files with `cmake --install build --config Release --prefix release`. The install step also copies the MSVC runtime DLLs next to the executable.
 3. Open `installer/lee_go.iss` in Inno Setup 6 and compile it to generate `dist/LeeGoSetup.exe`.
+
+The installer writes to `Program Files\Lee Go!`, so it needs administrator rights. It bundles the runtime and game assets; a 64-bit Windows 10 or 11 machine needs only a working OpenGL 3.3 driver. Saves stay in `%LOCALAPPDATA%\Lee Go`.
 
 ---
 
@@ -257,11 +259,12 @@ This checkout includes maps and state flow for all three floors, the Goalie figh
 - [x] Save, continue, and best-five high scores
 - [x] Levels 2 and 3 maps and the ending scene
 - [ ] Interactive end-to-end playtest
-- [ ] Final installer built and tested on a clean PC
+- [x] Final installer built from the staged Release package
+- [ ] Installed and launched from a physically clean PC
 - [ ] Music and sound effects
 - [ ] Final report, screenshots, and defense rehearsal
 
-Current limitations: the integrated three-floor route has not been playtested end to end; the clean-PC installer, audio, and final report/screenshots remain unfinished. Pickups and the Goalie use the shipped sprites; the walker is built from rectangles as a book-shaped enemy.
+Current limitations: the integrated three-floor route has not been playtested end to end; the installer payload has been smoke-tested outside the source tree but not run on a physically clean PC; audio and the final report/screenshots remain unfinished. Pickups and the Goalie use the shipped sprites; the walker is built from rectangles as a book-shaped enemy.
 
 ---
 

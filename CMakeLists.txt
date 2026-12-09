@@ -158,6 +158,12 @@ if(BUILD_TESTING)
     add_test(NAME encounter_reset COMMAND encounter_reset_test)
 endif()
 
+# Bundle the MSVC runtime next to the exe so the installer works on a clean PC.
+if(MSVC)
+    set(CMAKE_INSTALL_SYSTEM_RUNTIME_DESTINATION .)
+    include(InstallRequiredSystemLibraries)
+endif()
+
 install(TARGETS CMSC11-Machine-Problem RUNTIME DESTINATION .)
 install(DIRECTORY Assets levels DESTINATION .)
 
